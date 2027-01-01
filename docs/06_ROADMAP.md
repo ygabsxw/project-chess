@@ -1,10 +1,10 @@
 # Roadmap de implementação e critérios de conclusão
-Status inicial: especificação, nenhuma implementação confirmada. Não marcar como entregue antes de verificar.
+Os marcos verificados e as limitações estão no log ao fim do documento.
  
 ## Fase 0 — Fundação e design exploratório
-- [ ] Inspecionar repo; escolher stack/versões suportadas e registrar ADR curta. Preparar app, gitignore, .env.example, README, banco/Auth, lint/typecheck/test runner e migrations.
-- [ ] Montar identidade original, tokens, estrutura responsiva, wire-flow Hoje/Partidas/Revisão/Treino; deixar design visual ao agente de design.
-- [ ] Modelo de dados mínimo e políticas de acesso. Fixtures sintéticas só para testes ou demo identificada.
+- [x] Inspecionar repo; escolher stack/versões suportadas e registrar ADR curta. Preparar app, gitignore, .env.example, README, banco/Auth, lint/typecheck/test runner e migrations.
+- [x] Montar identidade original, tokens, estrutura responsiva, wire-flow Hoje/Partidas/Revisão/Treino; deixar design visual ao agente de design.
+- [x] Modelo de dados mínimo e políticas de acesso. Fixtures sintéticas só para testes ou demo identificada.
 Aceite: dev server e build executam, usuário entra em shell navegável, acesso isolado, setup reproduzível.
  
 ## Fase 1 — Importação real
@@ -58,3 +58,4 @@ Começar com fases 0–1 e validar fluxo real; depois 2 (núcleo), 3–5 e final
 ## Log de decisões
 - Inicial: Supabase como primeira opção (alternativa Neon), Next.js, engine local Worker, IA opcional, PT-BR, projeto pessoal. Confirmar versões/limites e custos oficiais antes de escolher provedores.
 - Registrar aqui mudanças justificadas: data, decisão, motivo, consequência, status.
+- F0 · phase/foundation · 8b5f6b3 e seguintes. Next 16, CSS, SQLite local e Supabase opcional (docs/storage.md). Lint, tipos, build, 5 testes e Chrome 360/1366 passaram. Auth remota depende de configuração. Próxima entrega é a importação.

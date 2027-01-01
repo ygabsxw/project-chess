@@ -1,0 +1,119 @@
+import { useState, useEffect } from 'react'
+import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Repeat2 } from 'lucide-react'
+import { Chess } from 'chess.js'
+import Board from '@/components/Board'
+import type { Game } from '@/domain/game'
+import { sources } from '@/domain/base'
+export default function Review({ game: g, start }: { game: Game; start: number }) {
+  const [ply, select] = useState(Math.max(0, Math.min(start || 0, g.moves.length))),
+    [flip, rotate] = useState(g.color === 'b'),
+    [variation, explore] = useState<string[]>([])
+  const move = g.moves[ply - 1],
+    fen = move?.fen || g.initialFen
+  function seek(i: number) {
+    select(Math.max(0, Math.min(i, g.moves.length)))
+    explore([])
+  }
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).closest('input, textarea, select')) return
+      if (e.key === 'ArrowRight') seek(ply + 1)
+      if (e.key === 'ArrowLeft') seek(ply - 1)
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  })
+  const board = new Chess(fen)
+  const line = variation.map((m) => board.move(m).san)
+  const player = (black: boolean) => {
+    const clock = g.moves
+      .slice(0, ply)
+      .findLast((m) => m.fen.split(' ')[1] === (black ? 'w' : 'b'))?.clockMs
+    return (
+      <div className="player">
+        <span className={'stone ' + (black ? 'b' : 'w')} />
+        <b>{black ? g.black : g.white}</b>
+        <small>{black ? g.blackRating : g.whiteRating}</small>
+        {clock != null && (
+          <time>
+            {Math.floor(clock / 60000)}:{String(Math.floor(clock / 1000) % 60).padStart(2, '0')}
+          </time>
+        )}
+      </div>
+    )
+  }
+  return (
+    <>
+      <a className="back" href="#games">
+        <ChevronLeft /> Partidas
+      </a>
+      <div className="workspace">
+        <section>
+          {player(!flip)}
+          <Board
+            fen={board.fen()}
+            flipped={flip}
+            lastMove={variation.at(-1) || move?.uci}
+            onMove={(uci) => explore([...variation, uci])}
+          />
+          {player(flip)}
+          <div className="controls">
+            {(
+              [
+                [0, ChevronFirst, 'Início'],
+                [ply - 1, ChevronLeft, 'Anterior'],
+                [ply + 1, ChevronRight, 'Próximo'],
+                [g.moves.length, ChevronLast, 'Fim'],
+              ] as const
+            ).map(([to, Icon, label]) => (
+              <button
+                key={label}
+                aria-label={label}
+                disabled={to === ply || to < 0 || to > g.moves.length}
+                onClick={() => seek(to)}
+              >
+                <Icon />
+              </button>
+            ))}
+            <button aria-label="Girar tabuleiro" onClick={() => rotate(!flip)}>
+              <Repeat2 />
+            </button>
+          </div>
+        </section>
+        <aside>
+          <span className="label">
+            {g.id === 'example' ? 'Exemplo didático' : sources[g.provider]} · {g.result}
+          </span>
+          <h2>{g.opening || 'Revisão da partida'}</h2>
+          {variation.length > 0 && (
+            <div className="notice">
+              Exploração · {line.join(' ')}{' '}
+              <button className="plain" onClick={() => explore([])}>
+                Voltar à partida
+              </button>
+            </div>
+          )}
+          {g.id === 'example' && (
+            <p>
+              Acompanhe o bispo e a dama das brancas. Os dois miram f7, uma casa que só o rei preto
+              protege no início.
+            </p>
+          )}
+          <h4>Lances</h4>
+          <div className="moves">
+            {g.moves.map((m, i) => {
+              const [, turn, , , , full] = (g.moves[i - 1]?.fen || g.initialFen).split(' ')
+              return (
+                <button key={i} aria-current={ply === i + 1} onClick={() => seek(i + 1)}>
+                  {turn === 'w' ? full + '. ' : !i ? full + '… ' : ''}
+                  {m.san}
+                </button>
+              )
+            })}
+          </div>
+          <p>Mova uma peça para explorar uma variante. Use ← e → para percorrer a partida.</p>
+        </aside>
+      </div>
+    </>
+  )
+}

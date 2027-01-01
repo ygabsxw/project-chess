@@ -1,0 +1,129 @@
+'use client'
+import {
+  Sun,
+  ChartNoAxesCombined,
+  BookOpen,
+  House,
+  Settings2,
+  UserRound,
+  Moon,
+  Layers,
+} from 'lucide-react'
+import { Context, useWorkspace, go, useApp } from '@/features/store'
+import Today from '@/features/Today'
+import Train from '@/features/Train'
+import Review from '@/features/Review'
+import Settings from '@/features/Settings'
+import { example } from '@/domain/base'
+const links = [
+  ['today', 'Hoje', House],
+  ['games', 'Partidas', Layers],
+  ['learn', 'Aprender', BookOpen],
+  ['progress', 'Evolução', ChartNoAxesCombined],
+] as const
+function Screen() {
+  const {
+    route: [page, id, start],
+    games,
+    list,
+  } = useApp()
+  const game = id === 'example' ? example : games.find((g) => g.id === id)
+  if (page === 'review' && game) return <Review key={id} game={game} start={Number(start)} />
+  if (page === 'train') return <Train />
+  if (page === 'settings') return <Settings />
+  if (page === 'games')
+    return (
+      <>
+        <header>
+          <h1>Partidas</h1>
+        </header>
+        <a href="#review/example" className="button">
+          Explorar partida de exemplo
+        </a>
+      </>
+    )
+  if (page === 'learn')
+    return (
+      <>
+        <header>
+          <h1>Aprender</h1>
+        </header>
+        <a href="#train" className="button">
+          Mate na última fileira
+        </a>
+      </>
+    )
+  if (page === 'progress')
+    return (
+      <>
+        <header>
+          <h1>Evolução</h1>
+        </header>
+        <p>{list('attempts').length} tentativas registradas</p>
+      </>
+    )
+  return <Today />
+}
+export default function Page() {
+  const app = useWorkspace()
+  const {
+    user,
+    profile,
+    change,
+    route: [page],
+    error,
+    report,
+  } = app
+  return (
+    <Context.Provider value={app}>
+      <div className={profile.dark ? 'shell dark' : 'shell'}>
+        <div className="top">
+          <div className="wrap bar">
+            <a href="#today" className="brand">
+              <span />
+              Project Chess
+            </a>
+            <nav>
+              {links.map(([key, title, Icon]) => (
+                <a
+                  key={key}
+                  href={'#' + key}
+                  aria-current={key === ({ review: 'games', train: 'learn' }[page] || page)}
+                >
+                  <Icon />
+                  {title}
+                </a>
+              ))}
+            </nav>
+            <div className="tools">
+              <button
+                className="icon"
+                aria-label="Trocar tema"
+                onClick={() => change({ dark: !profile.dark })}
+              >
+                {profile.dark ? <Sun /> : <Moon />}
+              </button>
+              <a className="icon" aria-label="Configurações" href="#settings">
+                <Settings2 />
+              </a>
+              <button aria-label="Minha conta" className="avatar" onClick={() => go('settings')}>
+                {user?.email?.[0]?.toUpperCase() || <UserRound />}
+              </button>
+            </div>
+          </div>
+        </div>
+        <main className="wrap">
+          {error && (
+            <div className="notice" role="alert">
+              {error}{' '}
+              <button onClick={() => (user ? report('') : location.reload())}>
+                {user ? 'Fechar' : 'Tentar de novo'}
+              </button>
+            </div>
+          )}
+          {user ? <Screen /> : !error && <p role="status">Abrindo seus estudos…</p>}
+        </main>
+      </div>
+    </Context.Provider>
+  )
+}
