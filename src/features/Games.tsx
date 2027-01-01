@@ -159,7 +159,7 @@ export default function Games() {
             </div>
           </details>
           <div className="between">
-            <small>{shown.length} partida(s)</small>
+            <small>{shown.length} {shown.length===1?'partida':'partidas'}</small>
             <button
               className="plain"
               onClick={() => {

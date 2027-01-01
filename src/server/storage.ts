@@ -1,3 +1,4 @@
+import {verifyGame} from './game-input'
 import { z } from "zod";
 import type { AuthSession } from "./auth";
 import { ApiError } from "./auth-http";
@@ -69,6 +70,7 @@ export async function writeRecords(session: AuthSession, input: RecordWriteInput
   for (const record of deletes) bytes += record.id.length + 128;
   if (bytes > maxWriteBytes) throw new ApiError(413, "payload_too_large", "O volume de dados excede o limite de envio.");
 
+  for(const entry of upserts)if(entry.collection==="games")verifyGame(entry.id,entry.data)
   if (session.mode === "supabase") {
     const result = await session.client.rpc("chess_write_records", { p_upserts: upserts, p_deletes: deletes });
     if (result.error) {

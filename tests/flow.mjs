@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs'
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
 const browser = await chromium.launch({ channel: 'chrome' })
@@ -24,7 +25,8 @@ try {
   await button('Importar PGN').click()
   await p.getByText(/Importe uma partida encerrada/).waitFor()
   assert.equal((await records('games')).length, 0)
-  const sample =
+  if(process.env.PGN_PATH)await p.getByLabel('Minha cor').selectOption(process.env.SIDE||'b')
+  const sample = process.env.PGN_PATH? readFileSync(process.env.PGN_PATH,'utf8'):
     '[Event "Teste sintético"]\n[White "Estudante"]\n[Black "Adversário"]\n[Result "0-1"]\n\n1. f3 e5 2. g4 Qh4# 0-1'
   await area.fill(sample)
   await button('Importar PGN').click()
@@ -34,12 +36,17 @@ try {
   assert.equal((await records('games')).length, 1)
   await p.getByText(/Revisar contra/).click()
   await button('Fim').click()
-  await p.locator('[data-square="h4"][aria-label*="dama" i]').waitFor()
+  if(!process.env.PGN_PATH)await p.locator('[data-square="h4"][aria-label*="dama" i]').waitFor()
   await p.getByText('Notas e arquivo original').click()
   await p.getByLabel('Anotações').fill('Proteger a diagonal')
   await button('Salvar notas e cor').click()
   await button('Salvo').waitFor()
   await visit('games')
+  await button('Favoritar').click()
+  await p.locator('[aria-label="Favoritar"][aria-pressed="true"]').waitFor()
+  await p.getByLabel('Buscar').fill('sem-jogo-para-essa-busca')
+  assert.equal(await p.locator('.gameLine').count(),0)
+  await button('Limpar filtros').click()
   await p.locator('.gameLine a').click()
   await p.reload()
   await p.getByText('Notas e arquivo original').click()

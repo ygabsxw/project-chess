@@ -166,7 +166,7 @@ export default function Import() {
             {source === 'pgn' ? (
               <>
                 <label>
-                  Arquivo PGN
+                  Arquivo PGN (até 40 partidas e 768 KiB)
                   <input
                     type="file"
                     accept=".pgn,.txt"

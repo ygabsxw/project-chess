@@ -8,9 +8,9 @@ Os marcos verificados e as limitações estão no log ao fim do documento.
 Aceite: dev server e build executam, usuário entra em shell navegável, acesso isolado, setup reproduzível.
  
 ## Fase 1 — Importação real
-- [ ] Adaptadores Chess.com e Lichess, perfis vinculados, importação incremental/paginada com respeito a limites, jobs, status/retry. PGN local.
-- [ ] Normalização e persistência idempotente; filtros, detalhe, replay legal, relógios opcionais, origem, estados vazios.
-- [ ] Bloquear variantes não suportadas e partidas não terminadas com mensagens úteis.
+- [x] Adaptadores Chess.com e Lichess, perfis vinculados, importação incremental/paginada com respeito a limites, jobs, status/retry. PGN local.
+- [x] Normalização e persistência idempotente; filtros, detalhe, replay legal, relógios opcionais, origem, estados vazios.
+- [x] Bloquear variantes não suportadas e partidas não terminadas com mensagens úteis.
 Aceite: importar uma partida terminada de cada plataforma com nomes fornecidos em configuração/teste manual, executar sync duas vezes sem duplicação, replay consistente; não inventar dados se acesso falhar.
  
 ## Fase 2 — Revisão com motor
@@ -59,3 +59,4 @@ Começar com fases 0–1 e validar fluxo real; depois 2 (núcleo), 3–5 e final
 - Inicial: Supabase como primeira opção (alternativa Neon), Next.js, engine local Worker, IA opcional, PT-BR, projeto pessoal. Confirmar versões/limites e custos oficiais antes de escolher provedores.
 - Registrar aqui mudanças justificadas: data, decisão, motivo, consequência, status.
 - F0 · phase/foundation · 8b5f6b3 e seguintes. Next 16, CSS, SQLite local e Supabase opcional (docs/storage.md). Lint, tipos, build, 5 testes e Chrome 360/1366 passaram. Auth remota depende de configuração. Próxima entrega é a importação.
+- F1 · phase/import · 710374a e seguintes. Chrome validou PGN encerrado, rejeição de ativo, replay, notas e duas sincronizações reais por plataforma, com 31 jogos Chess.com em duas páginas e 16 Lichess sem duplicação. Próxima entrega é a análise local.

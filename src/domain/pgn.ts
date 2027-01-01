@@ -2,14 +2,15 @@ import { Chess, DEFAULT_POSITION, type Color } from "chess.js";
 import type { Game, GameColor, GameMove, GameResult } from "./game";
 
 export const MAX_PGN_BYTES = 768 * 1024;
+export const MAX_PGN_GAMES = 40;
 const MAX_GAME_BYTES = 96 * 1024;
-const MAX_GAMES = 40;
+const MAX_PARSED_BYTES = 1400 * 1024;
 const MAX_PLIES = 1000;
 const MAX_VARIATION_DEPTH = 32;
 const encoder = new TextEncoder();
 const results = new Set<string>(["1-0", "0-1", "1/2-1/2"]);
 const variants = new Set(["standard", "chess", "normal", "from position"]);
-const activeTerminations = new Set(["unterminated", "ongoing", "in progress", "abandoned", "aborted"]);
+const activeTerminations = new Set(["unterminated", "ongoing", "in progress", "aborted"]);
 
 type PgnCode = "invalid" | "unsupported" | "unfinished" | "too_large";
 type PgnIssue = { index: number; code: PgnCode; message: string };
@@ -259,13 +260,24 @@ export function parsePgnBatch(input: string, color: GameColor = "w"): PgnBatch {
     return { ...batch, errors: [{ index: 1, code: "too_large", message: "O arquivo PGN excede 768 KiB." }] };
   }
   let index = 0;
+  let bytes = 0;
   const seen = new Set<string>();
   try {
     for (const pgn of splitGames(input)) {
-      if (++index > MAX_GAMES) throw new PgnError("too_large", "O lote comporta até 40 partidas.");
+      if (++index > MAX_PGN_GAMES) {
+        batch.errors.push({ index, code: "too_large", message: "O lote comporta até 40 partidas. Divida o restante em outro arquivo." });
+        break;
+      }
       try {
         const game = parsePgn(pgn, color);
-        if (!seen.has(game.id)) batch.games.push(game);
+        if (seen.has(game.id)) continue;
+        const size = encoder.encode(JSON.stringify(game)).length;
+        if (bytes + size > MAX_PARSED_BYTES) {
+          batch.errors.push({ index, code: "too_large", message: "O lote preencheu o limite de armazenamento. Divida o restante em outro arquivo." });
+          break;
+        }
+        bytes += size;
+        batch.games.push(game);
         seen.add(game.id);
       } catch (error) {
         if (!(error instanceof PgnError)) throw error;

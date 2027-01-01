@@ -55,7 +55,7 @@ const password = "uma senha de teste 2027";
 test("preserva registros na conversão, encerra sessões e exclui dados do perfil", async () => {
   const original = await startGuest();
   assert.equal(statSync(process.env.CHESS_DB_PATH!).mode & 0o777, 0o600);
-  const upserts = [{ collection: "games", id: "example:1", data: { pgn: "fixture" } }];
+  const upserts = [{ collection: "studies", id: "example:1", data: { pgn: "fixture" } }];
   assert.equal((await dataPost(request("data", original.cookie, { owner: original.userId, upserts }))).status, 200);
 
   const register = await authPost(request("auth", original.cookie, {
@@ -68,7 +68,7 @@ test("preserva registros na conversão, encerra sessões e exclui dados do perfi
   assert.notEqual(cookie, original.cookie);
   assert.equal((await dataGet(request("data", original.cookie))).status, 401);
 
-  const persisted = await dataGet(request("data?collection=games&id=example%3A1", cookie));
+  const persisted = await dataGet(request("data?collection=studies&id=example%3A1", cookie));
   assert.deepEqual((await persisted.json()).records.map(({ updatedAt, ...value }: Record<string, unknown>) => {
     assert.match(String(updatedAt), /Z$/);
     return value;
@@ -101,8 +101,8 @@ test("isola as leituras, escritas e paginações entre dois perfis", async () =>
   const first = await startGuest();
   const second = await startGuest();
   const upserts = [
-    { collection: "games", id: "abc", data: { name: "primeira" } },
-    { collection: "games", id: "xyz", data: { name: "segunda" } },
+    { collection: "studies", id: "abc", data: { name: "primeira" } },
+    { collection: "studies", id: "xyz", data: { name: "segunda" } },
   ];
 
   assert.equal((await dataPost(request("data", first.cookie, { owner: first.userId, upserts }))).status, 200);
@@ -110,22 +110,22 @@ test("isola as leituras, escritas e paginações entre dois perfis", async () =>
   assert.equal((await dataPost(request("data", second.cookie, { owner: first.userId, upserts }))).status, 409);
 
   assert.equal((await authPost(request("auth", second.cookie, {action:"delete",owner:first.userId,confirmation:"EXCLUIR"}))).status,409);
-  const deletes = [{ collection: "games", id: "abc" }];
+  const deletes = [{ collection: "studies", id: "abc" }];
   assert.equal((await dataPost(request("data", second.cookie, { owner: second.userId, deletes }))).status, 200);
   assert.equal((await dataPost(request("data", second.cookie, { owner: second.userId, upserts: upserts.slice(0, 1) }))).status, 200);
   assert.equal((await (await dataGet(request("data", second.cookie))).json()).records.length, 1);
 
-  const page = await (await dataGet(request("data?collection=games&limit=1", first.cookie))).json();
+  const page = await (await dataGet(request("data?collection=studies&limit=1", first.cookie))).json();
   assert.equal(page.records[0].id, "abc");
   assert.equal(page.nextOffset, 1);
-  const next = await (await dataGet(request("data?collection=games&limit=1&offset=1", first.cookie))).json();
+  const next = await (await dataGet(request("data?collection=studies&limit=1&offset=1", first.cookie))).json();
   assert.equal(next.records[0].id, "xyz");
   assert.equal(next.nextOffset, null);
 });
 
 test("rejeita origens externas, cookies inválidos, lotes repetidos e registros grandes", async () => {
   const guest = await startGuest();
-  const update = { collection: "games", id: "fixture", data: true };
+  const update = { collection: "studies", id: "fixture", data: true };
   assert.equal((await authPost(request("auth", guest.cookie, { action: "logout" }, "https://external.test"))).status, 403);
   assert.equal((await dataPost(request("data", guest.cookie, { owner: guest.userId, upserts: [update] }, "https://external.test"))).status, 403);
   assert.equal((await dataGet(request("data", "project_chess_session=invalid"))).status, 401);
@@ -134,3 +134,15 @@ test("rejeita origens externas, cookies inválidos, lotes repetidos e registros 
   assert.equal((await dataPost(request("data", guest.cookie, { owner: guest.userId, upserts: [update, huge] }))).status, 413);
   assert.deepEqual((await (await dataGet(request("data", guest.cookie))).json()).records, []);
 });
+
+test('valida encerramento e replay também na API de escrita',async()=>{
+ const guest=await startGuest()
+ const {parsePgn}=await import('../src/domain/pgn')
+ const game=parsePgn('1. e4 e5 1/2-1/2')
+ async function write(data:unknown){
+ return (await dataPost(request('data',guest.cookie,{owner:guest.userId,upserts:[{id:game.id,collection:'games',data}]}))).status
+ }
+ assert.equal(await write(game),200)
+ assert.equal(await write({...game,pgn:'1. e4 e5 *'}),400)
+ assert.equal(await write({...game,moves:game.moves.slice(1)}),400)
+})
