@@ -1,12 +1,16 @@
-import { chromium, webkit } from '@playwright/test'
+import { chromium, devices, webkit } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { signInForTest } from './session.mjs'
 const browser = process.env.CHESS_WEBKIT ? await webkit.launch() : await chromium.launch({ channel: 'chrome' })
-const p = await browser.newPage({ viewport: { width: 390, height: 840 }, hasTouch: true })
+const p = await browser.newPage(process.env.CHESS_WEBKIT
+  ? devices['iPhone 15 Pro']
+  : { viewport: { width: 390, height: 840 }, hasTouch: true })
 await p.addInitScript(() => {
   window.moveSounds = 0
   window.nativeMoveSounds = 0
+  window.nativePlaybackStarts = 0
   const bytesByUrl = new Map()
+  const observedPlayers = new WeakSet()
   const createURL = URL.createObjectURL
   URL.createObjectURL = function (blob) {
     const url = createURL.call(this, blob)
@@ -15,6 +19,10 @@ await p.addInitScript(() => {
   }
   const nativePlay = HTMLMediaElement.prototype.play
   HTMLMediaElement.prototype.play = function (...args) {
+    if (this.src.startsWith('blob:') && !observedPlayers.has(this)) {
+      this.addEventListener('play', () => window.nativePlaybackStarts++)
+      observedPlayers.add(this)
+    }
     return nativePlay.apply(this, args).then(() => {
       if (!this.src.startsWith('blob:')) return
       window.moveSounds++
@@ -108,6 +116,28 @@ try {
     const playback = window.nativeMovePlayback
     return playback && !playback.player.muted && playback.player.currentTime > playback.start
   })
+  await visit('games/import')
+  await button('PGN').tap()
+  await p.locator('textarea').fill(
+    '[Event "Capturas consecutivas sintéticas"]\n[White "Brancas"]\n[Black "Pretas"]\n[Result "1/2-1/2"]\n\n1. e4 d5 2. exd5 Qxd5 1/2-1/2',
+  )
+  await button('Importar PGN').tap()
+  await p.getByText('Revisar contra Pretas').click()
+  let playbackStarts = await p.evaluate(() => window.nativePlaybackStarts)
+  for (const sound of ['move', 'move', 'capture', 'capture']) {
+    await button('Próximo').tap()
+    await expectSound(sound)
+    await p.waitForFunction((count) => window.nativePlaybackStarts === count, ++playbackStarts)
+    await p.waitForFunction(() => {
+      const { player, start } = window.nativeMovePlayback
+      return !player.muted && !player.seeking && player.currentTime > start
+    })
+  }
+  await p.waitForFunction(() => window.nativeMovePlayback.player.ended)
+  await button('Anterior').tap()
+  await expectSound('capture')
+  await p.waitForFunction((count) => window.nativePlaybackStarts === count, playbackStarts + 1)
+  console.log('Reinício do áudio nativo em movimentos e capturas consecutivos OK')
   await visit('repertoire/catalog')
   await p.getByRole('status').filter({ hasText: '3.865' }).waitFor()
   await p.getByLabel('Nome ou código da abertura').fill('B90')

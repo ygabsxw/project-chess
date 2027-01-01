@@ -65,7 +65,9 @@ export async function playMoveSound(san: string) {
   if (recording) {
     try {
       const element = media ??= new Audio()
-      if (element.src !== recording.url) element.src = recording.url
+      // Restart the native player when consecutive moves use the same recording.
+      if (element.src === recording.url) element.load()
+      else element.src = recording.url
       element.currentTime = recording.offset
       // Call play in the input event, before awaiting any browser work.
       await element.play()
