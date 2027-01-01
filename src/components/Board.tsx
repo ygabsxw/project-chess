@@ -2,6 +2,7 @@
 
 import { Chess, SQUARES, type Color, type Move, type Square } from "chess.js";
 import {
+  useEffect,
   useId,
   useLayoutEffect,
   useMemo,
@@ -12,7 +13,7 @@ import {
   type ReactNode,
 } from "react";
 import { PIECE_NAMES, Piece } from "./Pieces";
-import { playMoveSound } from "./board-sound";
+import { playMoveSound, preloadMoveSound } from "./board-sound";
 import styles from "./Board.module.css";
 
 type BoardProps = {
@@ -119,6 +120,9 @@ function PromotionPicker({
 export default function Board({ fen, flipped = false, lastMove, arrow, annotation, onMove, disabled = false }: BoardProps) {
   const squares = flipped ? FLIPPED_SQUARES : SQUARES;
   const interactive = Boolean(onMove) && !disabled;
+  useEffect(() => {
+    if (interactive) preloadMoveSound();
+  }, [interactive]);
   const [focusSquare, setFocusSquare] = useState<Square | null>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [promotion, setPromotion] = useState<Promotion | null>(null);

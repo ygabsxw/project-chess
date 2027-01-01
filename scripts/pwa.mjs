@@ -3,7 +3,8 @@ import sharp from 'sharp'
 import { createHash } from 'node:crypto'
 import { copyFileSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs'
 mkdirSync('public/offline', { recursive: true })
-copyFileSync('src/components/audio/capture.mp3', 'public/offline/capture.mp3')
+const sounds = ['move.mp3', 'capture.mp3']
+for (const sound of sounds) copyFileSync('src/components/audio/' + sound, 'public/offline/' + sound)
 for (const size of [180, 192, 512])
   await sharp('public/logo.svg', { density: 1024 })
     .resize(size, size)
@@ -22,7 +23,7 @@ writeFileSync(
   'public/offline/index.html',
   '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Project Chess · Offline</title><link rel="icon" href="/offline/192.png"><link rel="stylesheet" href="/offline/study.css"></head><body><div id="root"></div><script src="/offline/study.js"></script></body></html>',
 )
-const files = ['index.html', 'study.css', 'study.js', 'capture.mp3', '180.png', '192.png', '512.png']
+const files = ['index.html', 'study.css', 'study.js', ...sounds, '180.png', '192.png', '512.png']
 const hash = createHash('sha256')
 for (const f of files) hash.update(readFileSync('public/offline/' + f))
 const name = 'project-chess-offline-' + hash.digest('hex').slice(0, 16)

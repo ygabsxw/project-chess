@@ -9,6 +9,7 @@ await p.addInitScript(() => {
   AudioBufferSourceNode.prototype.start = function (...args) {
     window.moveSounds++
     window.pieceSoundDuration = this.buffer.duration
+    window.pieceSoundOffset = args[1] || 0
     return play.apply(this, args)
   }
 })
@@ -43,17 +44,26 @@ try {
   await button('Próximo').tap()
   await p.waitForFunction(() => window.moveSounds === 3)
   const captureDuration = await p.evaluate(() => window.pieceSoundDuration)
-  assert.ok(captureDuration > moveDuration)
-  const recordingDuration = await p.evaluate(async () => {
-    const response = await fetch('/offline/capture.mp3')
+  assert.ok(await p.evaluate(() => window.pieceSoundOffset) > 0.1)
+  const durations = await p.evaluate(() => Promise.all(['move', 'capture'].map(async (sound) => {
+    const response = await fetch('/offline/' + sound + '.mp3')
     const context = new OfflineAudioContext(1, 1, 48000)
     return (await context.decodeAudioData(await response.arrayBuffer())).duration
-  })
-  assert.ok(Math.abs(captureDuration - recordingDuration) < 0.002)
+  })))
+  assert.notEqual(...durations)
+  assert.ok(Math.abs(moveDuration - durations[0]) < 0.002)
+  assert.ok(Math.abs(captureDuration - durations[1]) < 0.002)
   await button('Anterior').tap()
   await move('h5f7')
   await p.waitForFunction(() => window.moveSounds === 4)
   assert.equal(await p.evaluate(() => window.pieceSoundDuration), captureDuration)
+  await button('Silenciar som').tap()
+  await button('Anterior').tap()
+  await button('Próximo').tap()
+  assert.equal(await p.evaluate(() => window.moveSounds), 4)
+  await button('Ativar som').tap()
+  await p.waitForFunction(() => window.moveSounds === 5)
+  assert.equal(await p.evaluate(() => window.pieceSoundDuration), moveDuration)
   await visit('settings')
   await p.getByLabel('Som ao mover peças neste navegador').uncheck()
   await visit('repertoire/catalog')
@@ -74,7 +84,7 @@ try {
   await p.getByText('Salvar posição da partida como estudo').click()
   await p.getByLabel('Título').fill('Ataque duplo em f7')
   await move('h5f7')
-  assert.equal(await p.evaluate(() => window.moveSounds), 4)
+  assert.equal(await p.evaluate(() => window.moveSounds), 5)
   await button('Salvar estudo').click()
   await p.getByText('Ataque duplo em f7').click()
   await p.getByText('Editar estudo').waitFor()

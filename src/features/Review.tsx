@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
-import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Repeat2, Target } from 'lucide-react'
+import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Repeat2, Target, Volume2, VolumeX } from 'lucide-react'
 import { Chess } from 'chess.js'
 import { useApp } from './store'
 import { type Decision, decidePosition, expectation, formatScore, sanLine } from '@/domain/review'
@@ -7,7 +7,7 @@ import { presets } from '@/domain/engine'
 import Insights, { Chart } from './Insights'
 import { Notes } from './Games'
 import Board from '@/components/Board'
-import { playMoveSound } from '@/components/board-sound'
+import { moveSoundEnabled, playMoveSound, setMoveSound } from '@/components/board-sound'
 import MoveBadge from '@/components/MoveBadge'
 import type { Game } from '@/domain/game'
 import { sources } from '@/domain/base'
@@ -16,7 +16,8 @@ export default function Review({ game: g, start }: { game: Game; start: number }
   const [ply, select] = useState(Math.max(0, Math.min(start || 0, g.moves.length))),
     [flip, rotate] = useState(g.color === 'b'),
     [variation, explore] = useState<string[]>([]),
-    [returnPly, resumeAt] = useState<number>()
+    [returnPly, resumeAt] = useState<number>(),
+    [sound, changeSound] = useState(moveSoundEnabled)
   const { analysis, route } = useApp()
   const [selected, choose] = useState(route[3] || ''),
     [guided, guide] = useState<Decision>(),
@@ -209,6 +210,18 @@ export default function Review({ game: g, start }: { game: Game; start: number }
             ))}
             <button aria-label="Girar tabuleiro" onClick={() => rotate(!flip)}>
               <Repeat2 />
+            </button>
+            <button
+              title={sound ? 'Silenciar som' : 'Ativar som'}
+              aria-label={sound ? 'Silenciar som' : 'Ativar som'}
+              onClick={() => {
+                const enabled = !sound
+                setMoveSound(enabled)
+                changeSound(enabled)
+                if (enabled) void playMoveSound()
+              }}
+            >
+              {sound ? <Volume2 /> : <VolumeX />}
             </button>
           </div>
           {!guided && (
