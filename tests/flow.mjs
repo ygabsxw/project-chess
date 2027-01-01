@@ -7,6 +7,20 @@ const p = await browser.newPage({ viewport: { width: 1280, height: 880 } })
 await p.addInitScript(() => {
   localStorage.setItem('project-chess-move-sound', 'off')
   window.replaySounds = 0
+  window.nativeReplayAudio = undefined
+  window.forceAudioFallback = false
+  const play = HTMLMediaElement.prototype.play
+  HTMLMediaElement.prototype.play = function (...args) {
+    if (window.forceAudioFallback && this.src.startsWith('blob:')) {
+      return Promise.reject(new DOMException('Simulated native media error', 'NotSupportedError'))
+    }
+    return play.apply(this, args).then(() => {
+      if (this.src.startsWith('blob:')) {
+        window.replaySounds++
+        window.nativeReplayAudio = { player: this, start: this.currentTime }
+      }
+    })
+  }
   const start = AudioBufferSourceNode.prototype.start
   AudioBufferSourceNode.prototype.start = function (...args) {
     window.replaySounds++
@@ -108,8 +122,14 @@ try {
   await shot('analysis')
   await button('Próximo').click()
   await p.waitForFunction(() => window.replaySounds === 1)
+  await p.waitForFunction(() => {
+    const playback = window.nativeReplayAudio
+    return playback && !playback.player.muted && playback.player.currentTime > playback.start
+  })
+  await p.evaluate(() => { window.forceAudioFallback = true })
   await p.keyboard.press('ArrowRight')
   await p.waitForFunction(() => window.replaySounds === 2)
+  await p.evaluate(() => { window.forceAudioFallback = false })
   const endSoundCount = game.moves.length > 2 ? 3 : 2
   if (game.moves.length > 2) {
     await button('Fim').click()
@@ -123,7 +143,7 @@ try {
   await p.locator('.plot button').nth(2).click()
   await p.waitForFunction((count) => window.replaySounds === count, endSoundCount + 2)
   assert.equal(await button('Ativar som').count() + await button('Silenciar som').count(), 0)
-  console.log('Som na revisão pelo botão, teclado, lista e gráfico, mesmo com o mudo antigo salvo')
+  console.log('Reprodução nativa com avanço de tempo, fallback e sons pela seta, lista e gráfico OK')
 
   const critical = items
     .filter((d) => d.side === game.color && d.reliable && d.loss > 0.15)

@@ -1,13 +1,34 @@
-import { chromium } from '@playwright/test'
+import { chromium, webkit } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { signInForTest } from './session.mjs'
-const browser = await chromium.launch({ channel: 'chrome' })
+const browser = process.env.CHESS_WEBKIT ? await webkit.launch() : await chromium.launch({ channel: 'chrome' })
 const p = await browser.newPage({ viewport: { width: 390, height: 840 }, hasTouch: true })
 await p.addInitScript(() => {
   window.moveSounds = 0
+  window.nativeMoveSounds = 0
+  const bytesByUrl = new Map()
+  const createURL = URL.createObjectURL
+  URL.createObjectURL = function (blob) {
+    const url = createURL.call(this, blob)
+    if (blob.type === 'audio/mpeg') bytesByUrl.set(url, blob.size)
+    return url
+  }
+  const nativePlay = HTMLMediaElement.prototype.play
+  HTMLMediaElement.prototype.play = function (...args) {
+    return nativePlay.apply(this, args).then(() => {
+      if (!this.src.startsWith('blob:')) return
+      window.moveSounds++
+      window.nativeMoveSounds++
+      window.pieceSoundBytes = bytesByUrl.get(this.src)
+      window.pieceSoundDuration = this.duration
+      window.pieceSoundOffset = this.currentTime
+      window.nativeMovePlayback = { player: this, start: this.currentTime }
+    })
+  }
   const play = AudioBufferSourceNode.prototype.start
   AudioBufferSourceNode.prototype.start = function (...args) {
     window.moveSounds++
+    window.pieceSoundBytes = undefined
     window.pieceSoundDuration = this.buffer.duration
     window.pieceSoundOffset = args[1] || 0
     return play.apply(this, args)
@@ -28,19 +49,22 @@ try {
   await signInForTest(p, base)
   await p.goto(base)
   await p.getByRole('heading', { name: 'Hoje' }).waitFor()
-  const durations = await p.evaluate(async () => Object.fromEntries(await Promise.all(
+  const clips = await p.evaluate(async () => Object.fromEntries(await Promise.all(
     ['move', 'capture', 'check', 'promotion'].map(async (sound) => {
       const response = await fetch('/offline/' + sound + '.mp3')
       const context = new OfflineAudioContext(1, 1, 48000)
-      return [sound, (await context.decodeAudioData(await response.arrayBuffer())).duration]
+      const data = await response.arrayBuffer()
+      const bytes = data.byteLength
+      return [sound, { bytes, duration: (await context.decodeAudioData(data)).duration }]
     }),
   )))
-  assert.equal(new Set(Object.values(durations)).size, 4)
+  assert.equal(new Set(Object.values(clips).map(({ bytes }) => bytes)).size, 4)
   let expectedSounds = 0
   const expectSound = async (sound) => {
     await p.waitForFunction((count) => window.moveSounds === count, ++expectedSounds)
-    const playedDuration = await p.evaluate(() => window.pieceSoundDuration)
-    assert.ok(Math.abs(playedDuration - durations[sound]) < 0.002, sound)
+    const played = await p.evaluate(() => ({ bytes: window.pieceSoundBytes, duration: window.pieceSoundDuration }))
+    if (played.bytes !== undefined) assert.equal(played.bytes, clips[sound].bytes, sound)
+    else assert.ok(Math.abs(played.duration - clips[sound].duration) < 0.002, sound)
   }
   await visit('train')
   await move('a1a2')
@@ -79,6 +103,11 @@ try {
   await button('Anterior').tap()
   await button('Próximo').tap()
   await expectSound('promotion')
+  assert.ok(await p.evaluate(() => window.nativeMoveSounds > 0))
+  await p.waitForFunction(() => {
+    const playback = window.nativeMovePlayback
+    return playback && !playback.player.muted && playback.player.currentTime > playback.start
+  })
   await visit('repertoire/catalog')
   await p.getByRole('status').filter({ hasText: '3.865' }).waitFor()
   await p.getByLabel('Nome ou código da abertura').fill('B90')

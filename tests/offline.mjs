@@ -4,6 +4,14 @@ import { signInForTest } from './session.mjs'
 const browser = await chromium.launch({ channel: 'chrome' })
 const ctx = await browser.newContext({ viewport: { width: 360, height: 800 }, hasTouch: true })
 const p = await ctx.newPage()
+await p.addInitScript(() => {
+  const play = HTMLMediaElement.prototype.play
+  HTMLMediaElement.prototype.play = function (...args) {
+    return play.apply(this, args).then(() => {
+      if (this.src.startsWith('blob:')) window.offlineSound = { player: this, start: this.currentTime }
+    })
+  }
+})
 p.setDefaultTimeout(9000)
 const failures = []
 p.on('response', (r) => {
@@ -45,6 +53,10 @@ try {
   await p.screenshot({ path: '/tmp/chess-offline.png' })
   for (const sq of ['d5', 'b4']) await p.locator('[data-square="' + sq + '"]').tap()
   await p.getByText('Tente outro lance.').waitFor()
+  await p.waitForFunction(() => {
+    const playback = window.offlineSound
+    return playback && !playback.player.muted && playback.player.currentTime > playback.start
+  })
   await p.locator('[data-square="d5"][aria-label*="cavalo" i]').waitFor()
   assert.equal(await p.getByText(/Procure uma casa/).count(), 0)
   for (const sq of ['d5', 'f6']) await p.locator('[data-square="' + sq + '"]').tap()

@@ -1,22 +1,38 @@
 const sounds = ['move', 'capture', 'check', 'promotion'] as const
 type Sound = (typeof sounds)[number]
+type Recording = { bytes: ArrayBuffer; url: string; offset: number }
 type Clip = { buffer: AudioBuffer; offset: number }
-const recordings: Partial<Record<Sound, Promise<ArrayBuffer>>> = {}
+const downloads: Partial<Record<Sound, Promise<Recording>>> = {}
+const recordings: Partial<Record<Sound, Recording>> = {}
 const clips: Partial<Record<Sound, Promise<Clip>>> = {}
+let offlineDecoder: OfflineAudioContext | undefined
 let context: AudioContext | undefined
+let media: HTMLAudioElement | undefined
 let playing: AudioBufferSourceNode | undefined
 let latestRequest = 0
 function loadRecording(sound: Sound) {
-  recordings[sound] ??= fetch('/offline/' + sound + '.mp3')
+  downloads[sound] ??= fetch('/offline/' + sound + '.mp3')
     .then((response) => {
       if (!response.ok) throw new Error('Não foi possível carregar o som do tabuleiro.')
       return response.arrayBuffer()
     })
+    .then((bytes) => {
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }))
+      const recording = { bytes, url, offset: 0 }
+      recordings[sound] = recording
+
+      // Native playback can still use the complete recording if trim detection fails.
+      void Promise.resolve().then(() => {
+        offlineDecoder ??= new OfflineAudioContext(1, 1, 48000)
+        return offlineDecoder.decodeAudioData(bytes.slice(0))
+      }).then((buffer) => { recording.offset = findSoundStart(buffer) }).catch(() => {})
+      return recording
+    })
     .catch((error) => {
-      delete recordings[sound]
+      delete downloads[sound]
       throw error
     })
-  return recordings[sound]
+  return downloads[sound]
 }
 
 export function preloadMoveSound() {
@@ -43,11 +59,28 @@ export async function playMoveSound(san: string) {
     : /[+#]$/.test(san) ? 'check'
       : san.includes('x') ? 'capture' : 'move'
   const request = ++latestRequest
+  const recording = recordings[sound]
+
+  playing?.stop()
+  if (recording) {
+    try {
+      const element = media ??= new Audio()
+      if (element.src !== recording.url) element.src = recording.url
+      element.currentTime = recording.offset
+      // Call play in the input event, before awaiting any browser work.
+      await element.play()
+      return request === latestRequest ? true : undefined
+    } catch {
+      if (request !== latestRequest) return
+    }
+  }
+
+  media?.pause()
   try {
     const audio = context ??= new AudioContext()
     const ready = audio.state === 'running' ? undefined : audio.resume()
     clips[sound] ??= loadRecording(sound)
-      .then((bytes) => audio.decodeAudioData(bytes.slice(0)))
+      .then(({ bytes }) => audio.decodeAudioData(bytes.slice(0)))
       .then((buffer) => ({ buffer, offset: findSoundStart(buffer) }))
       .catch((error) => {
         delete clips[sound]
@@ -55,7 +88,6 @@ export async function playMoveSound(san: string) {
       })
     const [{ buffer, offset }] = await Promise.all([clips[sound], ready])
     if (request !== latestRequest) return
-    playing?.stop()
     const source = audio.createBufferSource()
     source.buffer = buffer
     source.connect(audio.destination)
@@ -65,7 +97,10 @@ export async function playMoveSound(san: string) {
     }
     source.start(0, offset)
     playing = source
-  } catch {
-    // Audio support and autoplay policies must not interfere with board input.
+    return true
+  } catch (error) {
+    if (request !== latestRequest) return
+    console.warn('O navegador não reproduziu o som do tabuleiro.', error)
+    return false
   }
 }

@@ -19,6 +19,7 @@ const config: NextConfig = {
         (process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''),
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob:",
+      "media-src 'self' blob:",
       "connect-src 'self'" + (process.env.NODE_ENV === 'development' ? ' ws:' : ''),
     ].join('; ')
     return [

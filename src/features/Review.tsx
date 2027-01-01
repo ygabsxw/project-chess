@@ -7,7 +7,7 @@ import { presets } from '@/domain/engine'
 import Insights, { Chart } from './Insights'
 import { Notes } from './Games'
 import Board from '@/components/Board'
-import { playMoveSound } from '@/components/board-sound'
+import { playMoveSound, preloadMoveSound } from '@/components/board-sound'
 import MoveBadge from '@/components/MoveBadge'
 import type { Game } from '@/domain/game'
 import { sources } from '@/domain/base'
@@ -24,7 +24,9 @@ export default function Review({ game: g, start }: { game: Game; start: number }
     [hint, giveHint] = useState(false),
     [solution, showSolution] = useState(false),
     [original, toggleOriginal] = useState(false),
-    [showBest, toggleBest] = useState(false)
+    [showBest, toggleBest] = useState(false),
+    [audioUnavailable, showAudioUnavailable] = useState(false)
+  useEffect(preloadMoveSound, [])
   const run = analysis.all.find((r) => r.gameId === g.id && (!selected || r.id === selected))
   const decision = run?.decisions[ply - 1]
   const solved = !!guided && attempt === guided.best.pv[0]
@@ -87,10 +89,15 @@ export default function Review({ game: g, start }: { game: Game; start: number }
         panel.scrollTop += dy - panel.clientHeight / 2
     } else panel.scrollTop = 0
   }, [ply])
+  function playReviewSound(san: string) {
+    void playMoveSound(san).then((played) => {
+      if (played !== undefined) showAudioUnavailable(!played)
+    })
+  }
   function seek(i: number, playAudio = false) {
     const next = Math.max(0, Math.min(i, g.moves.length))
     const recorded = g.moves[next - 1]
-    if (playAudio && recorded && (next !== boardPly || inVariation)) void playMoveSound(recorded.san)
+    if (playAudio && recorded && (next !== boardPly || inVariation)) playReviewSound(recorded.san)
     guide(undefined)
     answer('')
     giveHint(false)
@@ -102,7 +109,7 @@ export default function Review({ game: g, start }: { game: Game; start: number }
   }
   function startVariation(position: number, moves: string[]) {
     const san = sanLine(g.moves[position - 1]?.fen ?? g.initialFen, moves).at(-1)
-    if (san) void playMoveSound(san)
+    if (san) playReviewSound(san)
     reveal(position, false)
     resumeAt(ply)
     explore(moves)
@@ -211,6 +218,7 @@ export default function Review({ game: g, start }: { game: Game; start: number }
               <Repeat2 />
             </button>
           </div>
+          {audioUnavailable && <p role="status">O navegador não conseguiu reproduzir o som deste lance.</p>}
           {!guided && (
             <div className="reviewSuggestion">
               {(!positionEnd || showBest || (!inVariation && ply > 0)) && (
