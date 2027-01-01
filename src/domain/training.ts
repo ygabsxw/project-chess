@@ -203,7 +203,7 @@ export function candidates(games: Game[], reports: Report[]): Exercise[] {
       const previous = found.get(key);
       const at = game.endedAt ?? game.playedOn ?? report.at;
       if (previous && (previous.loss > decision.loss || (previous.loss === decision.loss
-        && (previous.at > at || (previous.at === at && previous.exercise.gameId! <= game.id))))) continue;
+        && (previous.at > at || (previous.at === at && (previous.exercise.gameId ?? "") <= game.id))))) continue;
       const exercise = exerciseFor(game, decision, positions[index], key);
       if (exercise) found.set(key, { exercise, loss: decision.loss, at });
     }

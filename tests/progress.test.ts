@@ -3,7 +3,7 @@ import test from "node:test";
 import { example } from "../src/domain/base";
 import { engineVersion } from "../src/domain/engine";
 import type { Game } from "../src/domain/game";
-import { summarize } from "../src/domain/progress";
+import { summarize,transfer } from "../src/domain/progress";
 import { METRIC_VERSION, type Decision } from "../src/domain/review";
 import type { Report } from "../src/domain/runs";
 
@@ -148,3 +148,11 @@ test("pressão de tempo usa relógio anterior da mesma cor e respeita incremento
     { gameId: "timed", ply: 5 }, { gameId: "increment", ply: 3 }, { gameId: "increment", ply: 5 },
   ]);
 });
+
+test('transferência só considera partidas datadas após prática autônoma',()=>{
+ const all=[game('before',{endedAt:'2026-01-02T03:00:00.000Z'}),game('later',{endedAt:'2026-01-05T03:00:00.000Z'}),game('undated')]
+ const reports=all.map(g=>report(g))
+ const attempt={at:'2026-01-03T03:00:00.000Z',theme:'Abertura',correct:true,help:false}
+ assert.equal(transfer(all,reports,[attempt])[0].count,3)
+ assert.deepEqual(transfer(all,reports,[{...attempt,help:true}]),[])
+})

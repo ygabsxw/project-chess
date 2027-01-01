@@ -153,3 +153,10 @@ test("destaques removem redundância e precisão considera somente a amostra ele
   const expected = 100 * (1 - (0.31 + 0.45 + 0.23) / 3);
   assert.ok(Math.abs(accuracy(candidates)! - expected) < 1e-12);
 });
+
+test('mate imediato contra quem jogou exige resposta legal terminando em mate',()=>{
+ const g=gameWithMoves(DEFAULT_POSITION,['f2f3','e7e5','g2g4','d8h4'])
+ const best=line({cp:-40},['e2e4'])
+ assert.equal(decide(g,3,[best],line({mate:-1},['g2g4','d8h4'],100)).reliable,true)
+ assert.equal(decide(g,3,[best],line({mate:-1},['g2g4','d8f6'],100)).reliable,false)
+})

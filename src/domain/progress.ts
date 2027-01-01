@@ -146,3 +146,22 @@ export function summarize(games: Game[], reports: Report[]) {
     conversion,
   };
 }
+
+/** Compare only actual decisions after the first successful unaided practice per theme. */
+export function transfer(games:Game[], reports:Report[], attempts:{at:string;theme:string;correct:boolean;help:boolean}[]){
+ const first=new Map<string,string>()
+ for(const a of attempts){
+ if(a.correct&&!a.help&&a.theme&&(!first.has(a.theme)||a.at<first.get(a.theme)!))first.set(a.theme,a.at)
+ }
+ const completed=latestCompleted(new Map(games.map(g=>[g.id,g])),reports)
+ const seen=new Map<string,Observation[]>()
+ for(const g of games){
+ if(!g.endedAt)continue
+ for(const d of completed.get(g.id)?.decisions||[]){
+ const at=first.get(d.theme)
+ if(!at||at>=g.endedAt||!eligible(d)||d.side!==g.color)continue
+ group(seen,d.theme,{gameId:g.id,decision:d})
+ }
+ }
+ return [...seen].map(([theme,observations])=>evidence(theme,observations))
+}

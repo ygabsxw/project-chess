@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowUpRight, ChartSpline } from 'lucide-react'
-import { summarize, type Evidence } from '@/domain/progress'
+import { transfer, summarize, type Evidence } from '@/domain/progress'
 import { pace, sources, date, opponent } from '@/domain/base'
 import type { Game } from '@/domain/game'
 import { complete } from '@/domain/runs'
@@ -152,9 +152,10 @@ export default function Progress() {
   })
   const goals = list<{ id: string; key: string; rating: number }>('goals')
   const goal = goals.find((g) => g.key === current)
-  const attempts = list<{ id: string; correct: boolean; help: boolean; at: string }>('attempts').filter(
-    (a) => !days || Date.parse(a.at) >= Date.now() - days * 86400000,
-  )
+  const attempts = list<{ id: string; correct: boolean; help: boolean; at: string; theme: string }>(
+    'attempts',
+  ).filter((a) => !days || Date.parse(a.at) >= Date.now() - days * 86400000)
+  const later = transfer(filtered, reports, attempts)
   const study = (
     <section className="panel stack">
       <h3>Treino pessoal</h3>
@@ -167,6 +168,24 @@ export default function Progress() {
           : 'Seus acertos aparecerão aqui após o primeiro exercício.'}{' '}
         A prática é medida separadamente das partidas.
       </p>
+      {!!attempts.length && (
+        <>
+          <h4>Nas partidas depois do treino</h4>
+          {later.length ? (
+            <>
+              <small>
+                Decisões do mesmo tema em jogos encerrados após o primeiro acerto sem ajuda no período.
+                Uma associação não comprova causa.
+              </small>
+              <Breakdown items={later} />
+            </>
+          ) : (
+            <small>
+              Ainda não há decisões comparáveis em partidas com horário de término posterior ao treino.
+            </small>
+          )}
+        </>
+      )}
       <a className="more" href="#learn">
         Ir para exercícios <ArrowUpRight />
       </a>

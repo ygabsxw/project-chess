@@ -156,6 +156,11 @@ function searchesComparable(
     return !playedImmediateMate || confirmedMate(played, playedMoves, side);
   }
   if (playedImmediateMate) return false;
+  // A mate on the opponent's very next turn is proved by replay, even when
+  // the restricted search reaches an unusually high nominal depth.
+  if (played.score.mate === (side === 'w' ? -1 : 1) && playedMoves[1]?.san.endsWith('#')) {
+    return best.depth >= MIN_DEPTH && Number.isInteger(best.depth);
+  }
 
   return Number.isInteger(best.depth) && Number.isInteger(played.depth)
     && Math.min(best.depth, played.depth) >= MIN_DEPTH
