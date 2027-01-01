@@ -3,7 +3,7 @@ import '@fontsource-variable/dm-sans/index.css'
 import './global.css'
 export const viewport: Viewport = { themeColor: '#1b493b', viewportFit: 'cover' }
 export const metadata: Metadata = {
-  appleWebApp: { capable: true, statusBarStyle: 'black-translucent' },
+  other: { 'apple-mobile-web-app-capable': 'yes' },
   icons: { apple: '/offline/180.png' },
   title: 'Project Chess · Estudo pessoal',
   description: 'Revise suas partidas e treine com seus próprios lances.',

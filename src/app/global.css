@@ -1,6 +1,18 @@
 * {
   box-sizing: border-box;
 }
+html {
+  scroll-padding-top: calc(env(safe-area-inset-top, 0px) + var(--pwa-top-clearance, 0px));
+}
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) and (orientation: portrait) {
+    html {
+      /* iOS can draw its status bar blur past the reported safe area in an installed app. */
+      --pwa-top-clearance: 28px;
+      background: #1b493b;
+    }
+  }
+}
 body,
 h1,
 h2,
@@ -42,7 +54,7 @@ body {
   position: sticky;
   top: 0;
   z-index: 20;
-  height: var(--safe-top);
+  height: calc(var(--safe-top) + var(--pwa-top-clearance, 0px));
   margin-inline: calc(-1 * var(--safe-left)) calc(-1 * var(--safe-right));
   background: #1b493b;
   pointer-events: none;

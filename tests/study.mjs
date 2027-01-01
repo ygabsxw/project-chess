@@ -14,7 +14,7 @@ await p.addInitScript(() => {
   const createURL = URL.createObjectURL
   URL.createObjectURL = function (blob) {
     const url = createURL.call(this, blob)
-    if (blob.type === 'audio/mpeg') bytesByUrl.set(url, blob.size)
+    if (blob.type === 'audio/wav') bytesByUrl.set(url, blob.size)
     return url
   }
   const nativePlay = HTMLMediaElement.prototype.play
@@ -29,7 +29,6 @@ await p.addInitScript(() => {
       window.nativeMoveSounds++
       window.pieceSoundBytes = bytesByUrl.get(this.src)
       window.pieceSoundDuration = this.duration
-      window.pieceSoundOffset = this.currentTime
       window.nativeMovePlayback = { player: this, start: this.currentTime }
     })
   }
@@ -38,7 +37,6 @@ await p.addInitScript(() => {
     window.moveSounds++
     window.pieceSoundBytes = undefined
     window.pieceSoundDuration = this.buffer.duration
-    window.pieceSoundOffset = args[1] || 0
     return play.apply(this, args)
   }
 })
@@ -59,14 +57,22 @@ try {
   await p.getByRole('heading', { name: 'Hoje' }).waitFor()
   const clips = await p.evaluate(async () => Object.fromEntries(await Promise.all(
     ['move', 'capture', 'check', 'promotion'].map(async (sound) => {
-      const response = await fetch('/offline/' + sound + '.mp3')
+      const response = await fetch('/offline/' + sound + '.wav')
       const context = new OfflineAudioContext(1, 1, 48000)
       const data = await response.arrayBuffer()
       const bytes = data.byteLength
-      return [sound, { bytes, duration: (await context.decodeAudioData(data)).duration }]
+      const audio = await context.decodeAudioData(data)
+      const samples = audio.getChannelData(0)
+      let peak = 0
+      for (const sample of samples) peak = Math.max(peak, Math.abs(sample))
+      const onset = samples.findIndex((sample) => Math.abs(sample) >= peak * 0.04)
+      return [sound, { bytes, duration: audio.duration, onset: onset / audio.sampleRate, peak }]
     }),
   )))
   assert.equal(new Set(Object.values(clips).map(({ bytes }) => bytes)).size, 4)
+  for (const { onset, peak } of Object.values(clips)) {
+    assert.ok(peak > 0 && onset >= 0 && onset < 0.015)
+  }
   let expectedSounds = 0
   const expectSound = async (sound) => {
     await p.waitForFunction((count) => window.moveSounds === count, ++expectedSounds)
@@ -88,7 +94,6 @@ try {
   await visit('review/example/6')
   await move('h5h7')
   await expectSound('capture')
-  assert.ok(await p.evaluate(() => window.pieceSoundOffset) > 0.1)
   await button('Voltar à partida').tap()
   await move('c4f7')
   await expectSound('check')

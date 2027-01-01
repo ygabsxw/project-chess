@@ -37,13 +37,13 @@ try {
     ),
   )
   assert.ok(cached.flat().length >= 3 && cached.flat().every((path) => path.startsWith('/offline/')))
-  assert.ok(cached.flat().includes('/offline/capture.mp3'))
-  assert.ok(cached.flat().includes('/offline/move.mp3'))
-  assert.ok(cached.flat().includes('/offline/check.mp3'))
-  assert.ok(cached.flat().includes('/offline/promotion.mp3'))
+  for (const sound of ['move', 'capture', 'check', 'promotion']) {
+    assert.ok(cached.flat().includes('/offline/' + sound + '.wav'))
+  }
   await ctx.setOffline(true)
   await p.getByRole('link', { name: 'Abrir lições offline' }).click()
   await p.getByRole('heading', { name: 'Project Chess · Offline' }).waitFor()
+  assert.equal(await p.locator('meta[name=apple-mobile-web-app-status-bar-style]').count(), 0)
   await ctx.setOffline(false)
   await p.getByRole('button', { name: 'Tentar reconectar' }).click()
   await p.getByRole('heading', { name: 'Hoje', exact: true }).waitFor()

@@ -64,6 +64,8 @@ O modelo recebe pergunta, nível, posição, tema, explicação e variantes, sem
 
 ## PWA e instalação pessoal
 
+Os sons do tabuleiro usam WAV PCM com o silêncio inicial aparado. Os arquivos MP3 originais ficam em `src/components/audio/` junto das versões usadas na reprodução e no cache offline.
+
 Para usar a versão instalável, rode `npm ci`, `npm run build` e `npm start`. Abra a página em localhost, 127.0.0.1 ou HTTPS e escolha a opção de instalação ou de adicionar à tela de início no navegador compatível. Aguarde o primeiro carregamento com conexão. O service worker é ativado apenas na versão de produção.
 
 Sem rede, abra **Lições offline** pelo aviso ou recarregue a página inicial. As 11 lições públicas permitem mover peças e receber dicas. As tentativas offline são descartadas. **Tentar reconectar** volta ao aplicativo. O service worker guarda somente arquivos públicos em `/offline/`. Perfil, conversas, análises e partidas dependem de acesso ao servidor. Para validar as duas formas de entrar e sair do modo offline, use `BASE_URL=http://127.0.0.1:3000 node tests/offline.mjs` com o Chrome instalado.
