@@ -14,3 +14,5 @@ next-env.d.ts
 .DS_Store
 public/engine/
 .chess/
+public/offline/
+public/sw.js

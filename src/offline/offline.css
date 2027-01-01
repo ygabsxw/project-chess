@@ -1,0 +1,55 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f8f9f6;
+  color: #192e28;
+  font:
+    16px/1.55 system-ui,
+    sans-serif;
+}
+main {
+  width: min(92%, 1040px);
+  margin: 30px auto;
+}
+h1,
+h2 {
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+}
+h1 {
+  font-size: 28px;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 28px;
+  margin: 25px 0;
+}
+section {
+  min-width: 0;
+}
+section button,
+main > button,
+select {
+  border: 0;
+  background: #205744;
+  color: white;
+  font: inherit;
+  padding: 10px 16px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+select {
+  display: block;
+  width: 100%;
+  background: white;
+  color: #192e28;
+  border: 1px solid #bacbc3;
+}
+@media (max-width: 740px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

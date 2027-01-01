@@ -11,6 +11,7 @@ import {
   Layers,
 } from 'lucide-react'
 import { Context, useWorkspace, go, useApp } from '@/features/store'
+import Connectivity from '@/features/Connectivity'
 import Coach from '@/features/Coach'
 import Progress from '@/features/Progress'
 import Repertoire from '@/features/Repertoire'
@@ -32,11 +33,12 @@ const links = [
 ] as const
 function Screen() {
   const {
-    route: [page, id, start],
+    route: [page, id, start, run, mode],
     games,
   } = useApp()
   const game = id === 'example' ? example : games.find((g) => g.id === id)
-  if (page === 'review' && game) return <Review key={id} game={game} start={Number(start)} />
+  if (page === 'review' && game)
+    return <Review key={[id, start, run].join('/')} game={game} start={Number(start)} />
   if (page === 'train') return <Train />
   if (page === 'settings') return <Settings />
   if (page === 'games') return <Games />
@@ -44,7 +46,7 @@ function Screen() {
   if (page === 'library') return <Library key={id} />
   if (page === 'studies') return <Studies key={id + '-' + start} />
   if (page === 'learn') return <Learn />
-  if (page === 'coach') return <Coach key={id + '-' + start} />
+  if (page === 'coach') return <Coach key={[id, start, run, mode].join('/')} />
   if (page === 'progress') return <Progress />
   return <Today />
 }
@@ -106,6 +108,7 @@ export default function Page() {
           </div>
         </div>
         <main className="wrap">
+          <Connectivity />
           {app.analysis.current && app.analysis.current !== app.route[1] && (
             <div className="between notice">
               <a className="more" href={'#review/' + app.analysis.current}>
