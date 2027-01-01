@@ -44,6 +44,12 @@ try {
   await p.waitForFunction(() => window.moveSounds === 3)
   const captureDuration = await p.evaluate(() => window.pieceSoundDuration)
   assert.ok(captureDuration > moveDuration)
+  const recordingDuration = await p.evaluate(async () => {
+    const response = await fetch('/offline/capture.mp3')
+    const context = new OfflineAudioContext(1, 1, 48000)
+    return (await context.decodeAudioData(await response.arrayBuffer())).duration
+  })
+  assert.ok(Math.abs(captureDuration - recordingDuration) < 0.002)
   await button('Anterior').tap()
   await move('h5f7')
   await p.waitForFunction(() => window.moveSounds === 4)

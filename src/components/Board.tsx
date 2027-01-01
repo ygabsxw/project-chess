@@ -157,7 +157,7 @@ export default function Board({ fen, flipped = false, lastMove, arrow, annotatio
   function commit(move: Move) {
     setSelection(null);
     setPromotion(null);
-    playMoveSound(!!move.captured);
+    void playMoveSound(!!move.captured);
     onMove?.(moveKey(move));
   }
 

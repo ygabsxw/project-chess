@@ -29,6 +29,7 @@ try {
     ),
   )
   assert.ok(cached.flat().length >= 3 && cached.flat().every((path) => path.startsWith('/offline/')))
+  assert.ok(cached.flat().includes('/offline/capture.mp3'))
   await ctx.setOffline(true)
   await p.getByRole('link', { name: 'Abrir lições offline' }).click()
   await p.getByRole('heading', { name: 'Project Chess · Offline' }).waitFor()

@@ -127,7 +127,7 @@ export default function Review({ game: g, start }: { game: Game; start: number }
   }
   function stepForward() {
     const upcoming = g.moves[boardPly]
-    if (upcoming) playMoveSound(upcoming.san.includes('x'))
+    if (upcoming) void playMoveSound(upcoming.san.includes('x'))
     seek(boardPly + 1)
   }
   useEffect(() => {
