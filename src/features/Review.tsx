@@ -6,6 +6,7 @@ import { type Decision, expectation, sanLine } from '@/domain/review'
 import Insights, { Chart } from './Insights'
 import { Notes } from './Games'
 import Board from '@/components/Board'
+import MoveBadge from '@/components/MoveBadge'
 import type { Game } from '@/domain/game'
 import { sources } from '@/domain/base'
 export default function Review({ game: g, start }: { game: Game; start: number }) {
@@ -15,8 +16,15 @@ export default function Review({ game: g, start }: { game: Game; start: number }
   const { analysis, route } = useApp()
   const [selected, choose] = useState(route[3] || ''),
     [guided, guide] = useState<Decision>(),
-    [attempt, answer] = useState('')
+    [attempt, answer] = useState(''),
+    [hint, giveHint] = useState(false),
+    [solution, showSolution] = useState(false),
+    [original, toggleOriginal] = useState(false)
   const run = analysis.all.find((r) => r.gameId === g.id && (!selected || r.id === selected))
+  const decision = run?.decisions[ply - 1]
+  const category = (original ? decision : decision?.deeper ?? decision)?.category
+  const solved = !!guided && attempt === guided.best.pv[0]
+  const showAnswer = solved || solution
   const score = ply ? run?.decisions[ply - 1]?.played.score : run?.decisions[0]?.best.score
   const move = g.moves[ply - 1],
     fen = move?.fen || g.initialFen
@@ -42,6 +50,8 @@ export default function Review({ game: g, start }: { game: Game; start: number }
   function seek(i: number) {
     guide(undefined)
     answer('')
+    giveHint(false)
+    showSolution(false)
     select(Math.max(0, Math.min(i, g.moves.length)))
     explore([])
   }
@@ -96,7 +106,12 @@ export default function Review({ game: g, start }: { game: Game; start: number }
               fen={board.fen()}
               flipped={flip}
               lastMove={variation.at(-1) || move?.uci}
-              arrow={guided && attempt ? guided.best.pv[0] : undefined}
+              arrow={guided && showAnswer ? guided.best.pv[0] : undefined}
+              disabled={!!guided && showAnswer}
+              annotation={category && move && !guided && !variation.length ? {
+                square: move.uci.slice(2, 4),
+                mark: <MoveBadge category={category} compact />,
+              } : undefined}
               onMove={(uci) => {
                 if (guided) answer(uci)
                 else explore([...variation, uci])
@@ -138,19 +153,25 @@ export default function Review({ game: g, start }: { game: Game; start: number }
           {guided && (
             <div className="stack">
               <h4>Como você jogaria de {guided.side === 'w' ? 'brancas' : 'pretas'}?</h4>
-              {attempt && (
+              {showAnswer ? (
                 <>
-                  <b>
-                    {attempt === guided.best.pv[0]
-                      ? 'Você encontrou a primeira escolha do motor.'
-                      : 'Você tentou ' + sanLine(fen, [attempt])[0] + '. Compare com a seta.'}
-                  </b>
+                  <b role="status">{solved ? 'Você encontrou a primeira escolha do motor.' : 'Veja a resposta indicada pela seta.'}</b>
                   <p>{guided.explanation}</p>
                 </>
+              ) : (
+                <>
+                  {attempt && <p role="status">{sanLine(fen, [attempt])[0]} não foi a primeira escolha do motor. Tente outro lance.</p>}
+                  {hint && <p className="notice">Examine as possibilidades da peça em {guided.best.pv[0]?.slice(0, 2)}.</p>}
+                </>
               )}
-              <button className="outline" onClick={() => seek(guided.ply)}>
-                {attempt ? 'Ver comparação' : 'Revelar resposta'}
-              </button>
+              <div className="actions">
+                {!showAnswer && !hint && <button className="outline" onClick={() => giveHint(true)}>Pedir dica</button>}
+                {showAnswer ? (
+                  <button className="outline" onClick={() => seek(guided.ply)}>Ver comparação</button>
+                ) : (
+                  <button className="plain" onClick={() => showSolution(true)}>Revelar resposta</button>
+                )}
+              </div>
             </div>
           )}
           {variation.length > 0 && (
@@ -177,6 +198,8 @@ export default function Review({ game: g, start }: { game: Game; start: number }
               game={g}
               run={run}
               choose={choose}
+              original={original}
+              toggleOriginal={toggleOriginal}
               ply={ply}
               seek={reveal}
               variant={(i, v) => {
@@ -196,10 +219,14 @@ export default function Review({ game: g, start }: { game: Game; start: number }
               <div ref={movesPanel} className="moves">
                 {g.moves.map((m, i) => {
                   const [, turn, , , , full] = (g.moves[i - 1]?.fen || g.initialFen).split(' ')
+                  const base = run?.decisions[i]
+                  const label = (original ? base : base?.deeper ?? base)?.category
+                  const notation = (turn === 'w' ? full + '. ' : !i ? full + '… ' : '') + m.san
                   return (
-                    <button key={i} aria-current={ply === i + 1} onClick={() => reveal(i + 1)}>
-                      {turn === 'w' ? full + '. ' : !i ? full + '… ' : ''}
-                      {m.san}
+                    <button key={i} aria-current={ply === i + 1} onClick={() => reveal(i + 1)}
+                      aria-label={label ? notation + ' · ' + label : undefined}>
+                      {notation}
+                      {label && <MoveBadge category={label} compact />}
                     </button>
                   )
                 })}

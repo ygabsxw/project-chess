@@ -3,6 +3,7 @@ import test from 'node:test'
 import { parsePgn } from '../src/domain/pgn'
 import {
   compareRepertoire,
+  classicGames,
   exportRepertoirePgn,
   importRepertoirePgn,
   openingLibrary,
@@ -14,6 +15,16 @@ import {
   traceRepertoire,
   type RepertoireLine,
 } from '../src/domain/repertoire'
+
+test('exporta partidas históricas encerradas com os jogadores e o resultado', () => {
+  for (const line of classicGames) {
+    const game = parsePgn(exportRepertoirePgn(line))
+    assert.equal(game.white, line.historical?.white)
+    assert.equal(game.black, line.historical?.black)
+    assert.equal(game.result, line.historical?.result)
+    assert.equal(game.moves.at(-1)?.san.endsWith('#'), true)
+  }
+})
 
 function line(id: string, moves: string[], overrides: Partial<RepertoireLine> = {}): RepertoireLine {
   return {

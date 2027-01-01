@@ -10,12 +10,13 @@ import {
   Plus,
   Undo2,
 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Board from '@/components/Board'
 import { date, download, opponent } from '@/domain/base'
 import type { GameColor } from '@/domain/game'
 import {
   colorName,
+  classicGames,
   compareRepertoire,
   exportRepertoirePgn,
   importRepertoirePgn,
@@ -34,6 +35,7 @@ import {
 } from '@/domain/repertoire'
 import { schedule, type Attempt } from '@/domain/training'
 import { go, useApp } from './store'
+import { catalogLine, loadOpenings, matchingOpenings, normalizeOpeningQuery, type CatalogOpening } from './opening-catalog'
 import styles from './Repertoire.module.css'
 
 type EditorMode = { line: RepertoireLine; replace?: boolean }
@@ -100,12 +102,20 @@ function LineList({ saved }: { saved: RepertoireLine[] }) {
   const [library, showLibrary] = useState(!saved.length)
   const [color, setColor] = useState<GameColor | ''>('')
   const [book, setBook] = useState('')
+  const [query, setQuery] = useState('')
+  const term = normalizeOpeningQuery(query)
   const source = library ? openingLibrary : saved
   const visible = source.filter(
-    (line) => (!color || line.color === color) && (library || !book || line.repertoire === book),
+    (line) => (!color || line.color === color) && (library || !book || line.repertoire === book)
+      && (!term || normalizeOpeningQuery([line.name, line.repertoire, ...line.tags].join(' ')).includes(term)),
   )
   const groups = [...new Set(saved.map((line) => line.repertoire))]
-  const observed = games.slice(0, 100)
+  const evidence = useMemo(() => {
+    const observed = games.slice(0, 100)
+    return library && observed.length
+      ? new Map(openingLibrary.map((line) => [line.id, compareRepertoire([line], observed).matching]))
+      : new Map<string, number>()
+  }, [games, library])
 
   return (
     <>
@@ -131,6 +141,8 @@ function LineList({ saved }: { saved: RepertoireLine[] }) {
               <button type="button" aria-current={library} onClick={() => showLibrary(true)}>
                 Biblioteca
               </button>
+              <a className="button outline" href="#repertoire/catalog">Catálogo ECO</a>
+              <a className="button outline" href="#repertoire/classics">Partidas clássicas</a>
             </div>
             <select
               aria-label="Cor das linhas"
@@ -150,9 +162,13 @@ function LineList({ saved }: { saved: RepertoireLine[] }) {
               </select>
             )}
           </div>
+          <label>
+            Buscar {library ? 'abertura' : 'linha'}
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
+          </label>
           <div className={styles.list}>
             {visible.map((line) => {
-              const evidence = library && observed.length ? compareRepertoire([line], observed) : undefined
+              const matching = evidence.get(line.id)
               return (
                 <a className={styles.entry} href={'#repertoire/' + line.id} key={line.id}>
                   <span className={'stone' + (line.color === 'b' ? ' b' : '')} aria-hidden="true" />
@@ -163,9 +179,9 @@ function LineList({ saved }: { saved: RepertoireLine[] }) {
                       {line.moves.length} lances
                     </small>
                     {library && <p>{line.notes}</p>}
-                    {!!evidence?.matching && (
+                    {!!matching && (
                       <small>
-                        {evidence.matching} de {observed.length} partidas com uma resposta desta linha após
+                        {matching} de {Math.min(100, games.length)} partidas com uma resposta desta linha após
                         o primeiro lance
                       </small>
                     )}
@@ -177,13 +193,13 @@ function LineList({ saved }: { saved: RepertoireLine[] }) {
           </div>
           {!visible.length && (
             <div className="panel stack">
-              <h2>{saved.length ? 'Nenhuma linha nesse filtro' : 'Seu repertório começa com uma linha'}</h2>
+              <h2>{source.length ? 'Nenhuma linha nesse filtro' : 'Seu repertório começa com uma linha'}</h2>
               <p>
-                {saved.length
-                  ? 'Selecione outra cor ou outro repertório.'
+                {source.length
+                  ? 'Altere a busca ou os filtros.'
                   : 'Monte uma sequência no tabuleiro, importe um PGN de estudo ou salve uma linha da biblioteca.'}
               </p>
-              {!saved.length && (
+              {!source.length && (
                 <button type="button" className="outline" onClick={() => showLibrary(true)}>
                   Explorar biblioteca
                 </button>
@@ -203,6 +219,107 @@ function LineList({ saved }: { saved: RepertoireLine[] }) {
           {!library && <p>A prática de memória acrescenta as próximas revisões ao plano em Aprender.</p>}
         </section>
       </div>
+    </>
+  )
+}
+
+function Classics() {
+  return (
+    <>
+      <a className="back" href="#repertoire"><ChevronLeft /> Aberturas e repertório</a>
+      <header><h1>Partidas clássicas</h1></header>
+      <section className="panel stack">
+        {classicGames.map((line) => (
+          <a className={styles.entry} href={'#repertoire/' + line.id} key={line.id}>
+            <div className="grow">
+              <h3>{line.name}</h3>
+              <small>{line.historical!.white} × {line.historical!.black} · {line.historical!.year}</small>
+              <p>{line.notes}</p>
+            </div>
+            <ChevronRight aria-hidden="true" />
+          </a>
+        ))}
+      </section>
+    </>
+  )
+}
+
+const catalogPageSize = 24
+function Catalog({ id, ply }: { id?: string; ply: number }) {
+  const [entries, setEntries] = useState<CatalogOpening[]>([])
+  const [error, setError] = useState('')
+  const [retry, reload] = useState(0)
+  const [query, search] = useState('')
+  const [volume, filter] = useState('')
+  const [page, paginate] = useState(0)
+  useEffect(() => {
+    let active = true
+    loadOpenings().then((lines) => { if (active) setEntries(lines) })
+      .catch(() => { if (active) setError('Não foi possível carregar o catálogo.') })
+    return () => { active = false }
+  }, [retry])
+  const matches = useMemo(() => matchingOpenings(entries, query, volume), [entries, query, volume])
+  if (id && entries.length) {
+    const item = entries.find((entry) => entry.id === id)
+    if (item) {
+      const line = catalogLine(item)
+      return <LineDetail line={line} group={[line]} library ply={ply} />
+    }
+  }
+  const start = page * catalogPageSize
+  return (
+    <>
+      <a className="back" href="#repertoire"><ChevronLeft /> Aberturas e repertório</a>
+      <header><h1>Catálogo ECO</h1></header>
+      <section className="panel stack">
+        {error ? (
+          <>
+            <p role="alert">{error}</p>
+            <button onClick={() => { setError(''); reload((value) => value + 1) }}>Tentar novamente</button>
+          </>
+        ) : !entries.length ? <p role="status">Carregando aberturas…</p> : (
+          <>
+            {id && <p role="status">Abertura não encontrada.</p>}
+            <div className="split">
+              <label>
+                Nome ou código da abertura
+                <input type="search" placeholder="Siciliana, Najdorf ou B90" value={query} onChange={(e) => {
+                  search(e.target.value)
+                  paginate(0)
+                }} />
+              </label>
+              <label>
+                Volume ECO
+                <select value={volume} onChange={(e) => { filter(e.target.value); paginate(0) }}>
+                  <option value="">Todos os volumes</option>
+                  {['A', 'B', 'C', 'D', 'E'].map((value) => <option key={value} value={value}>{value}00–{value}99</option>)}
+                </select>
+              </label>
+            </div>
+            <small role="status">{matches.length.toLocaleString('pt-BR')} linhas · Nomes do catálogo Lichess</small>
+            <div className={styles.list}>
+              {matches.slice(start, start + catalogPageSize).map((entry) => (
+                <a className={styles.entry} href={'#repertoire/' + entry.id} key={entry.id}>
+                  <div className="grow">
+                    <h3>{entry.name}</h3>
+                    <small>{entry.eco} · {entry.moves.split(' ').length} meios-lances</small>
+                  </div>
+                  <ChevronRight aria-hidden="true" />
+                </a>
+              ))}
+            </div>
+            {!matches.length && <p>Experimente outro nome ou código ECO.</p>}
+            {matches.length > catalogPageSize && (
+              <div className="actions">
+                <button className="outline" disabled={!page} onClick={() => paginate(page - 1)}>Página anterior</button>
+                <small>{start + 1}–{Math.min(start + catalogPageSize, matches.length)}</small>
+                <button className="outline" disabled={start + catalogPageSize >= matches.length} onClick={() => paginate(page + 1)}>Próxima página</button>
+              </div>
+            )}
+          </>
+        )}
+        <small><a className="more" href="https://github.com/lichess-org/chess-openings">Dados de aberturas do Lichess · CC0</a></small>
+      </section>
     </>
   )
 }
@@ -544,6 +661,10 @@ function Study({
   const node = tree.get(frame.key)
   const next = line.moves[ply]
   const comparison = showComparison ? compareRepertoire(group, games) : undefined
+  const catalog = line.id.startsWith('eco-')
+  const historical = line.historical
+  const origin = historical ? 'Partidas clássicas' : catalog ? 'Catálogo ECO' : 'Repertório'
+  const returnPath = historical ? '/classics' : catalog ? '/catalog' : ''
 
   function selectBranch(id: string, position: number) {
     if (id === line.id) select(position)
@@ -552,32 +673,37 @@ function Study({
 
   return (
     <>
-      <a className="back" href="#repertoire">
-        <ChevronLeft /> Repertório
+      <a className="back" href={'#repertoire' + returnPath}>
+        <ChevronLeft /> {origin}
       </a>
       <header className={styles.pageHeader}>
         <div className={styles.heading}>
           <h1>{line.name}</h1>
           <p>
-            {colorName(line.color)} · {isLibrary ? 'Biblioteca de aberturas' : line.repertoire}
+            {historical
+              ? historical.white + ' × ' + historical.black + ' · ' + historical.year + ' · ' + historical.result
+              : catalog ? 'Catálogo ECO · ' + line.tags[0]
+                : colorName(line.color) + ' · ' + (isLibrary ? 'Biblioteca de aberturas' : line.repertoire)}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={
-            isLibrary ? () => edit({ line: { ...line, id: '', repertoire: 'Meu repertório' } }) : practice
-          }
-        >
-          {isLibrary ? (
-            <>
-              <Plus /> Adicionar ao repertório
-            </>
-          ) : (
-            <>
-              <BookOpen /> Praticar de memória
-            </>
-          )}
-        </button>
+        {!historical && (
+          <button
+            type="button"
+            onClick={
+              isLibrary ? () => edit({ line: { ...line, id: '', name: line.name.slice(0, 90), repertoire: 'Meu repertório' } }) : practice
+            }
+          >
+            {isLibrary ? (
+              <>
+                <Plus /> Adicionar ao repertório
+              </>
+            ) : (
+              <>
+                <BookOpen /> Praticar de memória
+              </>
+            )}
+          </button>
+        )}
       </header>
       <div className="workspace">
         <section className="stack">
@@ -595,7 +721,7 @@ function Study({
           <MoveList frames={frames} ply={ply} select={select} />
           {line.notes && (
             <div>
-              <h3>Plano da linha</h3>
+              <h3>{historical ? 'O que observar' : 'Plano da linha'}</h3>
               <p>{line.notes}</p>
             </div>
           )}
@@ -1001,6 +1127,8 @@ export default function Repertoire() {
   } = useApp()
   const saved = list<RepertoireLine>('lines').filter(validSavedLines)
   if (!id) return <LineList saved={saved} />
+  if (id === 'catalog' || id.startsWith('eco-')) return <Catalog id={id === 'catalog' ? undefined : id} ply={Number(ply)} />
+  if (id === 'classics') return <Classics />
   if (id === 'new')
     return (
       <Editor
@@ -1014,7 +1142,7 @@ export default function Repertoire() {
         }}
       />
     )
-  const library = openingLibrary.find((line) => line.id === id)
+  const library = openingLibrary.find((line) => line.id === id) ?? classicGames.find((line) => line.id === id)
   const line = library ?? saved.find((line) => line.id === id)
   if (!line)
     return (

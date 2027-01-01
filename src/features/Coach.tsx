@@ -203,7 +203,8 @@ export default function Coach() {
               </label>
             ) : (
               <small>
-                Sem IA configurada. O professor seleciona uma explicação do motor pelo tema da pergunta.
+                O Stockfish calcula as avaliações e variantes. O Project Chess usa essas linhas e regras
+                de xadrez para explicar o lance, a resposta do adversário ou uma ideia de treino.
               </small>
             )}
             <label>

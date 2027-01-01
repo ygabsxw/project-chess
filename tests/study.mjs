@@ -3,6 +3,14 @@ import assert from 'node:assert/strict'
 import { signInForTest } from './session.mjs'
 const browser = await chromium.launch({ channel: 'chrome' })
 const p = await browser.newPage({ viewport: { width: 390, height: 840 }, hasTouch: true })
+await p.addInitScript(() => {
+  window.moveSounds = 0
+  const play = AudioBufferSourceNode.prototype.start
+  AudioBufferSourceNode.prototype.start = function (...args) {
+    window.moveSounds++
+    return play.apply(this, args)
+  }
+})
 p.setDefaultTimeout(7000)
 const button = (name) => p.getByRole('button', { name, exact: true })
 const visit = (hash) =>
@@ -18,6 +26,30 @@ try {
   await signInForTest(p, base)
   await p.goto(base)
   await p.getByRole('heading', { name: 'Hoje' }).waitFor()
+  await visit('train')
+  await move('a1a2')
+  await p.getByText(/não resolveu a posição/).waitFor()
+  await p.waitForFunction(() => window.moveSounds === 1)
+  assert.equal(await p.getByText('Linha aceita').count(), 0)
+  assert.equal(await p.getByText('A torre domina a oitava fileira.').count(), 0)
+  await p.locator('[data-square="a1"][aria-label*="torre" i]').waitFor()
+  await p.screenshot({ path: '/tmp/chess-train-retry.png' })
+  await move('a1a8')
+  await p.getByText('Muito bem!').waitFor()
+  await p.waitForFunction(() => window.moveSounds === 2)
+  await visit('settings')
+  await p.getByLabel('Som ao mover peças neste navegador').uncheck()
+  await visit('repertoire/catalog')
+  await p.getByRole('status').filter({ hasText: '3.865' }).waitFor()
+  await p.getByLabel('Nome ou código da abertura').fill('B90')
+  await p.getByRole('link', { name: /najdorf/i }).first().click()
+  await p.getByRole('heading', { name: /najdorf/i, level: 1 }).waitFor()
+  await button('Adicionar ao repertório').waitFor()
+  await visit('repertoire/classics')
+  await p.getByRole('link', { name: /a partida da ópera/i }).click()
+  await p.getByRole('heading', { name: 'A partida da Ópera' }).waitFor()
+  await p.locator('.moves button').last().click()
+  await p.locator('[data-square="d8"][aria-label*="torre" i]').waitFor()
   await visit('review/example/6')
   await p.locator('.moves button').nth(5).tap()
   const board = await p.locator('.boardFrame').boundingBox()
@@ -25,6 +57,7 @@ try {
   await p.getByText('Salvar posição da partida como estudo').click()
   await p.getByLabel('Título').fill('Ataque duplo em f7')
   await move('h5f7')
+  assert.equal(await p.evaluate(() => window.moveSounds), 2)
   await button('Salvar estudo').click()
   await p.getByText('Ataque duplo em f7').click()
   await p.getByText('Editar estudo').waitFor()
@@ -51,7 +84,7 @@ try {
   await visit('learn')
   await p.getByText('Verificar f7').waitFor()
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-  console.log('Estudo, cartão, sessão, recarga, repetição e diário OK')
+  console.log('Tentativas sem spoilers, som e mudo, catálogo, partidas clássicas, sessão e diário OK')
 } catch (e) {
   console.log((await p.locator('body').innerText()).slice(0, 900))
   throw e

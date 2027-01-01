@@ -268,3 +268,11 @@
   outline: 2px solid #283e34;
   outline-offset: 2px;
 }
+.annotation {
+  position: absolute;
+  z-index: 2;
+  top: 2px;
+  right: 2px;
+  pointer-events: none;
+  line-height: 1;
+}

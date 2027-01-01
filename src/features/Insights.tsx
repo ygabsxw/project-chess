@@ -8,6 +8,7 @@ import { exportAnnotatedPgn } from '@/domain/pgn'
 import type { Game } from '@/domain/game'
 import { useApp } from './store'
 import { Presets } from './analysis'
+import MoveBadge from '@/components/MoveBadge'
 export function Chart({ run, ply, seek }: { run: Report; ply: number; seek: (n: number) => void }) {
   const points = [run.decisions[0].best, ...run.decisions.map((d) => d.played)]
   const value = (i: number) => 100 * (1 - expectation(points[i].score, 'w'))
@@ -52,8 +53,10 @@ type Props = {
   variant: (ply: number, pv: string[]) => void
   guide: (d: Decision) => void
   choose: (id: string) => void
+  original: boolean
+  toggleOriginal: (original: boolean) => void
 }
-export default function Insights({ game: g, run, ply, seek, variant, guide, choose }: Props) {
+export default function Insights({ game: g, run, ply, seek, variant, guide, choose, original, toggleOriginal }: Props) {
   const { analysis, profile } = useApp()
   const [preset, pick] = useState(profile.preset || 'Rápida')
   const { personal } = usePlan()
@@ -63,7 +66,6 @@ export default function Insights({ game: g, run, ply, seek, variant, guide, choo
   const done = run?.status === 'completed'
   const decisions = run?.decisions || []
   const base = decisions[ply - 1]
-  const [original, toggle] = useState(false)
   const deeper = base?.deeper
   const d = deeper && !original ? deeper : base
   const own = decisions.filter((d) => d.side === g.color && !d.forced && d.reliable)
@@ -76,14 +78,14 @@ export default function Insights({ game: g, run, ply, seek, variant, guide, choo
           <small>
             {original ? run?.preset : 'Profunda'} · O gráfico e a precisão usam a análise original.
           </small>
-          <button className="plain" onClick={() => toggle(!original)}>
+          <button className="plain" onClick={() => toggleOriginal(!original)}>
             {original ? 'Mostrar aprofundamento' : 'Mostrar análise original'}
           </button>
         </>
       )}
       <div className="between">
-        <h4>
-          {g.moves[ply - 1].san} · {d.category}
+        <h4 className="moveHeading">
+          {g.moves[ply - 1].san} <MoveBadge category={d.category} />
         </h4>
         <small>{d.phase}</small>
       </div>
@@ -116,7 +118,7 @@ export default function Insights({ game: g, run, ply, seek, variant, guide, choo
             className="plain"
             disabled={!!analysis.current}
             onClick={() => {
-              toggle(false)
+              toggleOriginal(false)
               void analysis.run(g, run.preset, run, ply)
             }}
           >

@@ -17,6 +17,20 @@ const PHASES = ["Abertura", "Meio-jogo", "Final"];
 const SKILLS = ["Abertura", "Tática", "Estratégia", "Defesa", "Finais", "Tempo"];
 const ADVANTAGE_THRESHOLD = 0.8;
 
+/** Bounds and grid labels on the same scale as the plotted observations. */
+export function trendScale(min: number, max: number, precision: boolean) {
+  const target = Math.max(1, (max - min) / 4);
+  const magnitude = 10 ** Math.floor(Math.log10(target));
+  const step = ([1, 2, 5, 10].find((size) => size * magnitude >= target) ?? 10) * magnitude;
+  const padding = min === max ? step * 2 : 0;
+  const bottom = Math.max(0, Math.floor((min - padding) / step) * step);
+  const upper = Math.ceil((max + padding) / step) * step;
+  const top = precision ? Math.min(100, upper) : upper;
+  const ticks = Array.from({ length: 1 + Math.floor((top - bottom) / step) }, (_, i) => bottom + i * step);
+  if (ticks.at(-1) !== top) ticks.push(top);
+  return { top, bottom, ticks };
+}
+
 function ownWin(game: Game): boolean {
   return game.result === (game.color === "w" ? "1-0" : "0-1");
 }

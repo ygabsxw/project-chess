@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowUpRight, ChartSpline } from 'lucide-react'
-import { transfer, summarize, type Evidence } from '@/domain/progress'
+import { transfer, summarize, trendScale, type Evidence } from '@/domain/progress'
 import { pace, sources, date, opponent } from '@/domain/base'
 import type { Game } from '@/domain/game'
 import { complete } from '@/domain/runs'
@@ -18,13 +18,18 @@ function group(g: Game) {
     g.ratingMoment || 'unknown',
   ].join('|')
 }
-function Trend({ values }: { values: { game: Game; value: number; runId?: string }[] }) {
+function Trend({ values, precision }: {
+  values: { game: Game; value: number; runId?: string }[]
+  precision: boolean
+}) {
+  const [picked, pick] = useState('')
+  const unit = precision ? '%' : ''
   if (!values.length) return <p>Sem observações neste recorte.</p>
   if (values.length === 1) {
     const { game, value, runId } = values[0]
     return (
       <div className="stack">
-        <h2>{fmt(value, '')}</h2>
+        <h2>{fmt(value, unit)}</h2>
         <a className="item" href={'#review/' + game.id + (runId ? '/0/' + runId : '')}>
           <ChartSpline />
           <span className="grow">
@@ -39,44 +44,55 @@ function Trend({ values }: { values: { game: Game; value: number; runId?: string
       </div>
     )
   }
-  const nums = values.map((v) => v.value),
-    min = Math.min(...nums),
-    max = Math.max(...nums)
-  const points = nums.map((v, i) => [
-    nums.length > 1 ? 3 + (i * 94) / (nums.length - 1) : 50,
-    max === min ? 50 : 90 - ((v - min) * 80) / (max - min),
-  ])
+  const min = values.reduce((lowest, v) => Math.min(lowest, v.value), Infinity)
+  const max = values.reduce((highest, v) => Math.max(highest, v.value), -Infinity)
+  const { top, bottom, ticks } = trendScale(min, max, precision)
+  const y = (value: number) => 100 - (100 * (value - bottom)) / (top - bottom)
+  const points = values.map(({ value }, i) => [3 + (i * 94) / (values.length - 1), y(value)])
+  const selected = values.find(({ game }) => game.id === picked) ?? values.at(-1)!
   return (
     <>
       <div className="between">
-        <h2>{fmt(nums.at(-1)!, '')}</h2>
+        <h2>{fmt(selected.value, unit)}</h2>
         <small>
-          {nums.length} observações · máximo {fmt(max, '')}
+          {values.length} observações · máximo {fmt(max, unit)}
         </small>
       </div>
-      <div className="trend">
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-          <polyline
-            points={points.join(' ')}
-            stroke="currentColor"
-            strokeWidth="3"
-            fill="none"
-            vectorEffect="non-scaling-stroke"
-          />
-        </svg>
-        {values.map(({ game, value, runId }, i) => (
-          <a
-            key={game.id}
-            style={{ left: points[i][0] + '%', top: points[i][1] + '%' }}
-            title={date(when(game)) + ' · ' + fmt(value, '') + ' · ' + opponent(game)}
-            aria-label={date(when(game)) + ' · ' + fmt(value, '') + ' · ' + opponent(game)}
-            href={'#review/' + game.id + (runId ? '/0/' + runId : '')}
-          />
-        ))}
+      <div className="trendLayout">
+        <div className="trendAxis" aria-hidden="true">
+          {ticks.map((tick) => <small key={tick} style={{ top: y(tick) + '%' }}>{fmt(tick, unit)}</small>)}
+        </div>
+        <div className="trend">
+          {ticks.map((tick) => <div aria-hidden="true" className="trendGrid" key={tick} style={{ top: y(tick) + '%' }} />)}
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+            <polyline
+              points={points.join(' ')}
+              stroke="currentColor"
+              strokeWidth="2.5"
+              fill="none"
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+          {values.map(({ game, value }, i) => {
+            const label = date(when(game)) + ' · ' + fmt(value, unit) + ' · ' + opponent(game)
+            return (
+              <button type="button" key={game.id} className="trendPoint"
+                style={{ left: points[i][0] + '%', top: points[i][1] + '%' }}
+                title={label} aria-label={label} aria-pressed={game.id === selected.game.id}
+                onClick={() => pick(game.id)} />
+            )
+          })}
+        </div>
+        <div className="trendDates between">
+          <small>{date(when(values[0].game))}</small>
+          <small>{date(when(values.at(-1)!.game))}</small>
+        </div>
       </div>
-      <div className="between">
-        <small>{date(when(values[0].game))}</small>
-        <small>{date(when(values.at(-1)!.game))}</small>
+      <div className="between trendDetail">
+        <small role="status">{date(when(selected.game))} · {fmt(selected.value, unit)} · {opponent(selected.game)}</small>
+        <a className="more" href={'#review/' + selected.game.id + (selected.runId ? '/0/' + selected.runId : '')}>
+          Abrir partida <ArrowUpRight />
+        </a>
       </div>
     </>
   )
@@ -277,7 +293,7 @@ export default function Progress() {
                   </button>
                 ))}
               </div>
-              <Trend values={values} />
+              <Trend key={kind} values={values} precision={kind === 'Precisão'} />
               <small>
                 {kind === 'Rating'
                   ? 'Rating observado ' +

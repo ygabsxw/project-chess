@@ -60,11 +60,15 @@ export default function Train() {
 }
 function Solve({ task: t, session: s }: { task: Exercise; session?: Session }) {
   const { games, save, write, report, list } = useApp()
+  const savedFeedback = s?.feedback
+  const restored = savedFeedback && (savedFeedback.trial.correct || !savedFeedback.trial.uci)
+    ? savedFeedback : undefined
   const [hint, help] = useState(0),
     [busy, wait] = useState(false),
-    [trial, record] = useState<Attempt | undefined>(s?.feedback?.trial),
-    [line, show] = useState<string[]>(s?.feedback?.line || []),
-    [frame, step] = useState(s?.feedback ? 1 : 0),
+    [trial, record] = useState<Attempt | undefined>(restored?.trial),
+    [line, show] = useState<string[]>(restored?.line || []),
+    [frame, step] = useState(restored ? 1 : 0),
+    [miss, reject] = useState(''),
     [retry, again] = useState(0)
   const ref = useRef<Engine | null>(null)
   const elapsed = useRef(0),
@@ -95,6 +99,7 @@ function Solve({ task: t, session: s }: { task: Exercise; session?: Session }) {
   async function play(uci: string, reveal = false) {
     if (busy || trial) return
     wait(true)
+    reject('')
     const time = elapsed.current + (start.current ? performance.now() - start.current : 0)
     try {
       let match = t.lines.find((l) => l[0] === uci)
@@ -125,11 +130,18 @@ function Solve({ task: t, session: s }: { task: Exercise; session?: Session }) {
         ...schedule(prev, correct, hint > 0 || reveal, at),
       }
       const solution = match || t.lines[0]
+      const completed = correct || reveal
       await write([
         row('attempts', a),
         row('exercises', t),
-        ...(s ? [row('sessions', { ...s, feedback: { trial: a, line: solution } })] : []),
+        ...(s && (completed || s.feedback) ? [row('sessions', {
+          ...s, feedback: completed ? { trial: a, line: solution } : undefined,
+        })] : []),
       ])
+      if (!completed) {
+        reject(sanLine(t.fen, [uci])[0])
+        return
+      }
       record(a)
       show(solution)
       step(correct ? Math.min(2, solution.length) : 1)
@@ -202,6 +214,7 @@ function Solve({ task: t, session: s }: { task: Exercise; session?: Session }) {
             <>
               <p>{t.prompt}</p>
               {!t.gameId && <b>{side === 'w' ? 'Brancas' : 'Pretas'} jogam</b>}
+              {miss && <p className="notice" role="status">{miss} não resolveu a posição. Tente outro lance.</p>}
               {hint > 0 && (
                 <p className="notice">
                   {hint === 1
@@ -269,6 +282,7 @@ function Solve({ task: t, session: s }: { task: Exercise; session?: Session }) {
                     help(0)
                     show([])
                     step(0)
+                    reject('')
                     again(retry + 1)
                   }}
                 >

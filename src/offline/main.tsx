@@ -8,22 +8,29 @@ import './offline.css'
 function Offline() {
   const [index, select] = useState(0),
     [move, play] = useState(''),
+    [miss, reject] = useState(0),
     [hint, help] = useState(false)
   const { exercise: e, principle } = curriculum[index]
   const board = new Chess(e.fen),
     flipped = board.turn() === 'b'
   if (move) board.move(move)
-  const correct = e.lines.some((l) => l[0] === move)
+  const [revealed, reveal] = useState(false)
+  function attempt(uci: string) {
+    if (e.lines.some((line) => line[0] === uci)) play(uci)
+    else reject((count) => count + 1)
+  }
   function reset() {
     play('')
     help(false)
+    reject(0)
+    reveal(false)
   }
   return (
     <main>
       <h1>Project Chess · Offline</h1>
       <p>As lições estão disponíveis para prática livre. As tentativas offline não são salvas.</p>
       <div className="layout">
-        <Board fen={board.fen()} lastMove={move} flipped={flipped} onMove={play} disabled={!!move} />
+        <Board fen={board.fen()} lastMove={move} flipped={flipped} onMove={attempt} disabled={!!move} />
         <section>
           <label>
             Escolha uma lição
@@ -47,21 +54,26 @@ function Offline() {
           <p>{e.prompt}</p>
           {move ? (
             <div role="status">
-              <b>{correct ? 'Muito bem!' : 'Tente outra vez'}</b>
-              <p>{correct ? e.explanation : e.hint}</p>
+              <b>{revealed ? 'Solução' : 'Muito bem!'}</b>
+              <p>{e.explanation}</p>
               <button
                 onClick={() => {
                   reset()
-                  if (correct) select((index + 1) % curriculum.length)
+                  if (!revealed) select((index + 1) % curriculum.length)
                 }}
               >
-                {correct ? 'Próxima lição' : 'Repetir'}
+                {revealed ? 'Repetir' : 'Próxima lição'}
               </button>
             </div>
-          ) : hint ? (
-            <p>{e.hint}</p>
           ) : (
-            <button onClick={() => help(true)}>Pedir dica</button>
+            <>
+              {!!miss && <p key={miss} role="status">Tente outro lance.</p>}
+              {hint ? <p>{e.hint}</p> : <button onClick={() => help(true)}>Pedir dica</button>}
+              <button onClick={() => {
+                reveal(true)
+                play(e.solution)
+              }}>Ver solução</button>
+            </>
           )}
         </section>
       </div>

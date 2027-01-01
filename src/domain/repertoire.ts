@@ -1,6 +1,6 @@
 import { assertStartingPosition } from './pgn'
 import { Chess, DEFAULT_POSITION } from 'chess.js'
-import type { Game, GameColor } from './game'
+import type { Game, GameColor, GameResult } from './game'
 import type { Exercise } from './training'
 
 export type RepertoireLine = {
@@ -13,6 +13,7 @@ export type RepertoireLine = {
   tags: string[]
   notes: string
   ideas?: Record<number, string>
+  historical?: { white: string; black: string; year: number; result: GameResult }
 }
 
 type Position = {
@@ -295,7 +296,13 @@ export function exportRepertoirePgn(line: RepertoireLine): string {
   const chess = startingBoard(line.initialFen)
   traceRepertoire(line.initialFen, line.moves)
   chess.setHeader('Event', line.name.replace(/["\r\n]/gu, ' ').trim())
-  chess.setHeader('Result', '*')
+  const historical = line.historical
+  chess.setHeader('Result', historical?.result ?? '*')
+  if (historical) {
+    chess.setHeader('White', historical.white)
+    chess.setHeader('Black', historical.black)
+    chess.setHeader('Date', historical.year + '.??.??')
+  }
   const comment = (text: string) => text.replace(/[{}\r\n]/gu, ' ').trim()
   if (line.notes.trim()) chess.setComment(comment(line.notes))
   line.moves.forEach((uci, i) => {
@@ -303,7 +310,7 @@ export function exportRepertoirePgn(line: RepertoireLine): string {
     const idea = line.ideas?.[i + 1]
     if (idea) chess.setComment(comment(idea))
   })
-  return chess.pgn({ maxWidth: 88 }) + '\n'
+  return chess.pgn().trimEnd() + '\n'
 }
 
 function example(
@@ -387,4 +394,178 @@ export const openingLibrary: readonly RepertoireLine[] = [
     },
     ['Centro assimétrico', 'Coluna semiaberta'],
   ),
+  example(
+    'library-spanish', 'Jogo espanhol · Ruy López', 'w',
+    'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3',
+    'Prepare d4 com c3. A torre de e1 dá suporte ao centro enquanto o bispo permanece de olho na diagonal a2–g8.',
+    { 5: 'Pressione a peça que sustenta o peão de e5.', 11: 'Reforce e4 antes de avançar no centro.' },
+    ['Centro aberto'],
+  ),
+  example(
+    'library-scotch', 'Jogo escocês', 'w',
+    'e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nxc6 bxc6 e5',
+    'Abra o centro cedo. A troca em c6 altera a estrutura das pretas e o avanço e5 ataca o cavalo.',
+    { 5: 'Abra as colunas centrais antes que ambos os lados completem o desenvolvimento.' },
+    ['Centro aberto'],
+  ),
+  example(
+    'library-vienna', 'Jogo de Viena', 'w',
+    'e4 e5 Nc3 Nf6 f4 d5 fxe5 Nxe4 Nf3',
+    'Explore o ataque ao centro com f4. Esteja pronto para reagir a ...d5 e tirar as peças menores com rapidez.',
+    { 5: 'O avanço ataca e5 e abre a coluna f se os peões forem trocados.' },
+    ['Gambito'],
+  ),
+  example(
+    'library-evans', 'Gambito Evans', 'w',
+    'e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bxb4 c3 Ba5 d4',
+    'Ofereça o peão de b para deslocar o bispo. Use c3 com tempo para preparar d4 e abrir linhas.',
+    { 9: 'Ataque o bispo e construa o centro com o mesmo lance.' },
+    ['Gambito'],
+  ),
+  example(
+    'library-gk', 'Gambito do Rei', 'w',
+    'e4 e5 f4 exf4 Nf3 g5 h4 g4 Ne5',
+    'Dispute e5 com o peão de f e desenvolva o cavalo. Quando as pretas avançarem os peões da ala, procure atividade no centro.',
+    { 5: 'Nf3 desenvolve e impede o xeque imediato da dama em h4.' },
+    ['Gambito'],
+  ),
+  example(
+    'library-london', 'Sistema Londres', 'w',
+    'd4 d5 Nf3 Nf6 Bf4 e6 e3 c5 c3 Nc6 Nbd2',
+    'Desenvolva o bispo de casas escuras antes de e3. Sustente d4 com c3 e observe a pressão de ...c5.',
+    { 5: 'Tire o bispo da cadeia de peões antes de fechar sua diagonal.' },
+    ['Estrutura sólida'],
+  ),
+  example(
+    'library-catalan', 'Abertura catalã', 'w',
+    'd4 Nf6 c4 e6 g3 d5 Bg2 Be7 Nf3 O-O O-O',
+    'O bispo de g2 fica mais ativo quando o centro abre. Coordene o roque com a pressão em d5.',
+    { 7: 'A diagonal longa mira o centro e pode ganhar alcance após as trocas.' },
+    ['Fianqueto'],
+  ),
+  example(
+    'library-english', 'Abertura inglesa · Siciliana invertida', 'w',
+    'c4 e5 Nc3 Nf6 g3 d5 cxd5 Nxd5 Bg2 Nb6 Nf3 Nc6 O-O',
+    'Controle d5 pelo flanco. Depois da troca central, o bispo de g2 e a coluna c semiaberta ajudam a criar pressão.',
+    { 1: 'O peão de c controla d5 sem definir ainda o peão de d.' },
+    ['Centro assimétrico'],
+  ),
+  example(
+    'library-reti', 'Abertura Réti', 'w',
+    'Nf3 d5 c4 e6 g3 Nf6 Bg2 Be7 O-O O-O',
+    'Comece pelo cavalo e desafie d5 com c4. Mantenha em aberto a escolha entre d4 e uma estrutura com d3.',
+    { 3: 'Ataque d5 sem comprometer de imediato os peões centrais.' },
+    ['Fianqueto'],
+  ),
+  example(
+    'library-alapin', 'Siciliana · Variante Alapin', 'w',
+    'e4 c5 c3 d5 exd5 Qxd5 d4 Nf6 Nf3',
+    'Prepare d4 com c3. Se a dama preta recapturar em d5, desenvolva as peças e observe como ganhar tempo sobre ela.',
+    { 3: 'c3 prepara o avanço d4 com apoio.' },
+    ['Pressão central'],
+  ),
+  example(
+    'library-french', 'Defesa francesa · Variante do Avanço', 'b',
+    'e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Qb6',
+    'Ataque a base da cadeia branca em d4. O cavalo e a dama aumentam a pressão depois de ...c5.',
+    { 6: 'A ruptura em c5 ataca d4, que sustenta o peão de e5.' },
+    ['Cadeia de peões'],
+  ),
+  example(
+    'library-scandinavian', 'Defesa escandinava', 'b',
+    'e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Nf3 c6',
+    'Troque o peão de e4 cedo. Reposicione a dama e desenvolva as peças menores para recuperar o tempo investido na recaptura.',
+    { 6: 'A dama sai do ataque do cavalo e mantém pressão pela quinta fileira.' },
+    ['Centro aberto'],
+  ),
+  example(
+    'library-petroff', 'Defesa Petrov', 'b',
+    'e4 e5 Nf3 Nf6 Nxe5 d6 Nf3 Nxe4 d4 d5',
+    'Contra-ataque e4. Expulse o cavalo branco com ...d6 antes de capturar o peão de e4.',
+    { 6: 'Ataque o cavalo de e5 e abra caminho para o bispo de f8.' },
+    ['Centro aberto'],
+  ),
+  example(
+    'library-sicilian-dragon', 'Defesa Siciliana · Dragão', 'b',
+    'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6 Be3 Bg7',
+    'Fianquete o bispo em g7. A diagonal longa e a coluna c oferecem jogo ativo mesmo quando as brancas atacam a ala do rei.',
+    { 10: 'Prepare o bispo de g7, que mira o centro e o flanco da dama.' },
+    ['Fianqueto'],
+  ),
+  example(
+    'library-pirc', 'Defesa Pirc', 'b',
+    'e4 d6 d4 Nf6 Nc3 g6 f4 Bg7 Nf3 O-O',
+    'Deixe as brancas ocupar espaço e mantenha o rei seguro. Procure a ruptura ...e5 ou ...c5 quando houver apoio suficiente.',
+    { 8: 'O bispo atua pela diagonal longa e protege o rei após o roque.' },
+    ['Fianqueto'],
+  ),
+  example(
+    'library-slav', 'Defesa eslava', 'b',
+    'd4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4 a4 Bf5',
+    'Sustente d5 com ...c6. Depois da troca em c4, desenvolva o bispo de casas claras antes de ...e6.',
+    { 10: 'O bispo se desenvolve fora da futura cadeia de peões.' },
+    ['Estrutura sólida'],
+  ),
+  example(
+    'library-kings-indian', 'Defesa Índia do Rei', 'b',
+    'd4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5',
+    'Complete o roque antes de desafiar o centro com ...e5. A reação das brancas define se o jogo abre ou se os planos migram para os flancos.',
+    { 12: 'Ataque d4 e convide as brancas a decidir a estrutura central.' },
+    ['Fianqueto'],
+  ),
+  example(
+    'library-nimzo', 'Defesa Nimzo-Índia', 'b',
+    'd4 Nf6 c4 e6 Nc3 Bb4 e3 O-O Bd3 d5',
+    'Use o bispo para limitar o cavalo de c3. Complete o roque antes de disputar o centro diretamente com ...d5.',
+    { 6: 'A cravada reduz a influência imediata do cavalo sobre e4.' },
+    ['Cravada'],
+  ),
+  example(
+    'library-grunfeld', 'Defesa Grünfeld', 'b',
+    'd4 Nf6 c4 g6 Nc3 d5 cxd5 Nxd5 e4 Nxc3 bxc3 Bg7',
+    'Permita que as brancas formem um centro amplo. Em seguida, direcione o bispo de g7 e prepare ...c5 para pressionar d4.',
+    { 12: 'Desenvolva o bispo na diagonal que aponta para d4.' },
+    ['Pressão central'],
+  ),
+  example(
+    'library-dutch', 'Defesa holandesa · Leningrado', 'b',
+    'd4 f5 g3 Nf6 Bg2 g6 Nf3 Bg7 O-O O-O c4 d6',
+    'Controle e4 com o peão de f e proteja o rei com o fianqueto. Prepare o avanço ...e5 sem abandonar o desenvolvimento.',
+    { 2: 'Ganhe controle de e4, observando também as casas abertas perto do rei.' },
+    ['Fianqueto'],
+  ),
+  example(
+    'library-benko', 'Gambito Benko', 'b',
+    'd4 Nf6 c4 c5 d5 b5 cxb5 a6 bxa6 Bxa6',
+    'Ofereça um peão para abrir as colunas a e b. Ative o bispo e coloque as torres nessas colunas quando a posição permitir.',
+    { 8: 'Desafie de novo o peão avançado para abrir as colunas da ala.' },
+    ['Gambito'],
+  ),
+]
+
+export const classicGames: readonly RepertoireLine[] = [
+  {
+    ...example('classic-opera', 'A partida da Ópera', 'w',
+      'e4 e5 Nf3 d6 d4 Bg4 dxe5 Bxf3 Qxf3 dxe5 Bc4 Nf6 Qb3 Qe7 Nc3 c6 Bg5 b5 Nxb5 cxb5 Bxb5+ Nbd7 O-O-O Rd8 Rxd7 Rxd7 Rd1 Qe6 Bxd7+ Nxd7 Qb8+ Nxb8 Rd8#',
+      'Siga a entrada das torres pela coluna d. Antes do último lance de dama, procure onde a torre poderá dar mate.',
+      { 23: 'O roque longo desenvolve a torre diretamente na coluna aberta.', 31: 'O xeque obriga o cavalo a deixar de controlar d8.' },
+      ['Desenvolvimento', 'Mate com torre']),
+    historical: { white: 'Paul Morphy', black: 'Duque de Brunswick e conde Isouard', year: 1858, result: '1-0' },
+  },
+  {
+    ...example('classic-immortal', 'A partida Imortal', 'w',
+      'e4 e5 f4 exf4 Bc4 Qh4+ Kf1 b5 Bxb5 Nf6 Nf3 Qh6 d3 Nh5 Nh4 Qg5 Nf5 c6 g4 Nf6 Rg1 cxb5 h4 Qg6 h5 Qg5 Qf3 Ng8 Bxf4 Qf6 Nc3 Bc5 Nd5 Qxb2 Bd6 Bxg1 e5 Qxa1+ Ke2 Na6 Nxg7+ Kd8 Qf6+ Nxf6 Be7#',
+      'Observe como os cavalos avançam ao redor do rei preto. Na posição final, o bispo e os cavalos cobrem as casas de fuga.',
+      { 37: 'O peão de e5 corta a defesa da dama pela diagonal que passa por c3.', 43: 'O xeque de dama atrai o cavalo para f6 e permite Be7#.' },
+      ['Gambito do Rei', 'Peças menores']),
+    historical: { white: 'Adolf Anderssen', black: 'Lionel Kieseritzky', year: 1851, result: '1-0' },
+  },
+  {
+    ...example('classic-evergreen', 'A Sempre-Viva', 'w',
+      'e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bxb4 c3 Ba5 d4 exd4 O-O d3 Qb3 Qf6 e5 Qg6 Re1 Nge7 Ba3 b5 Qxb5 Rb8 Qa4 Bb6 Nbd2 Bb7 Ne4 Qf5 Bxd3 Qh5 Nf6+ gxf6 exf6 Rg8 Rad1 Qxf3 Rxe7+ Nxe7 Qxd7+ Kxd7 Bf5+ Ke8 Bd7+ Kf8 Bxe7#',
+      'Compare a ameaça da dama preta com os xeques forçados das brancas. A sequência final depende do alinhamento da torre de d1 com o rei.',
+      { 37: 'A torre entra na coluna d e prepara o xeque descoberto após a saída do bispo.', 43: 'A saída do bispo abre a coluna da torre e também dá xeque.' },
+      ['Gambito Evans', 'Xeque duplo']),
+    historical: { white: 'Adolf Anderssen', black: 'Jean Dufresne', year: 1852, result: '1-0' },
+  },
 ]

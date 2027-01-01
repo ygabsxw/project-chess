@@ -3,9 +3,19 @@ import test from "node:test";
 import { example } from "../src/domain/base";
 import { engineVersion } from "../src/domain/engine";
 import type { Game } from "../src/domain/game";
-import { summarize,transfer } from "../src/domain/progress";
+import { summarize, transfer, trendScale } from "../src/domain/progress";
 import { METRIC_VERSION, type Decision } from "../src/domain/review";
 import type { Report } from "../src/domain/runs";
+
+test("a escala rotula as linhas da grade, inclusive com pontuação constante", () => {
+  assert.deepEqual(trendScale(688, 704, false), {
+    bottom: 685, top: 705, ticks: [685, 690, 695, 700, 705],
+  });
+  assert.deepEqual(trendScale(100, 100, true), {
+    bottom: 98, top: 100, ticks: [98, 99, 100],
+  });
+  assert.ok(trendScale(688, 688, false).top > 688);
+});
 
 function game(id: string, fields?: Partial<Game>): Game {
   return { ...example, id, ...fields };

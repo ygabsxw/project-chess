@@ -9,8 +9,10 @@ import {
   useState,
   type KeyboardEvent,
   type PointerEvent,
+  type ReactNode,
 } from "react";
 import { PIECE_NAMES, Piece } from "./Pieces";
+import { playMoveSound } from "./board-sound";
 import styles from "./Board.module.css";
 
 type BoardProps = {
@@ -18,6 +20,7 @@ type BoardProps = {
   flipped?: boolean;
   lastMove?: string;
   arrow?: string;
+  annotation?: { square: string; mark: ReactNode };
   onMove?: (uci: string) => void;
   disabled?: boolean;
 };
@@ -113,7 +116,7 @@ function PromotionPicker({
   );
 }
 
-export default function Board({ fen, flipped = false, lastMove, arrow, onMove, disabled = false }: BoardProps) {
+export default function Board({ fen, flipped = false, lastMove, arrow, annotation, onMove, disabled = false }: BoardProps) {
   const squares = flipped ? FLIPPED_SQUARES : SQUARES;
   const interactive = Boolean(onMove) && !disabled;
   const [focusSquare, setFocusSquare] = useState<Square | null>(null);
@@ -154,6 +157,7 @@ export default function Board({ fen, flipped = false, lastMove, arrow, onMove, d
   function commit(move: Move) {
     setSelection(null);
     setPromotion(null);
+    playMoveSound();
     onMove?.(moveKey(move));
   }
 
@@ -291,6 +295,9 @@ export default function Board({ fen, flipped = false, lastMove, arrow, onMove, d
                   {row === 7 && <span aria-hidden="true" className={styles.file}>{square[0]}</span>}
                   {piece && !(draggedPiece && drag?.square === square) && <Piece className={styles.piece} {...piece} />}
                   {target && <span aria-hidden="true" className={piece ? styles.capture : styles.target} />}
+                  {annotation?.square === square && (
+                    <span aria-hidden="true" className={styles.annotation}>{annotation.mark}</span>
+                  )}
                 </>
               );
 

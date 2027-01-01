@@ -892,6 +892,37 @@ summary {
   align-items: stretch;
   gap: 7px;
 }
+.moveHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.moveBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px;
+  border-radius: 5px;
+  background: #3d4e45;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1;
+}
+.moveBadge svg {
+  width: 14px;
+  height: 14px;
+}
+.moveHeading .moveBadge {
+  min-height: 23px;
+  padding-inline: 6px;
+}
+.moveBadge[data-tone='best'] { background: #176355; }
+.moveBadge[data-tone='good'] { background: #43664a; }
+.moveBadge[data-tone='caution'] { background: #8b601f; }
+.moveBadge[data-tone='error'] { background: #974c30; }
+.moveBadge[data-tone='critical'] { background: #913746; }
 .eval {
   display: flex;
   background: #24352e;
@@ -962,28 +993,65 @@ progress {
     top: 8px;
   }
 }
+.trendLayout {
+  display: grid;
+  grid-template-columns: 6ch minmax(0, 1fr);
+  gap: 14px 8px;
+  margin-top: 5px;
+}
+.trendAxis,
 .trend {
   position: relative;
-  color: var(--accent);
   height: 160px;
-  background: repeating-linear-gradient(var(--line) 0 1px, transparent 1px 39px);
+}
+.trendAxis small {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+  font-variant-numeric: tabular-nums;
+}
+.trend {
+  color: var(--accent);
+}
+.trendGrid {
+  position: absolute;
+  width: 100%;
+  border-top: 1px solid var(--line);
+}
+.trendDates {
+  grid-column: 2;
+}
+.trendDetail {
+  flex-wrap: wrap;
 }
 .trend svg {
   width: 100%;
   height: 100%;
 }
-.trend a {
+.trendPoint {
   position: absolute;
   transform: translate(-50%, -50%);
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+.trendPoint::before {
+  content: '';
   border: 2px solid var(--paper);
   background: var(--accent);
-  width: 12px;
-  height: 12px;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
 }
-.trend a:hover {
+.trendPoint:is(:hover, [aria-pressed='true'])::before {
   background: var(--ochre);
   scale: 1.4;
+}
+.trendPoint:is(:focus-visible, [aria-pressed='true']) {
+  z-index: 1;
 }
 .results {
   height: 10px;

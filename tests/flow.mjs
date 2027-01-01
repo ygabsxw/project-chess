@@ -95,12 +95,17 @@ try {
   assert.ok(critical)
   await p.locator('.plot button').nth(critical.ply).click()
   await button('Tentar posição').waitFor()
+  assert.equal(await p.locator('.moveHeading .moveBadge').innerText(), critical.category)
+  assert.equal(await p.locator('.boardFrame .moveBadge').count(), 1)
   await shot('detail')
   await button('Tentar posição').click()
   const move = async (uci) => {
     for (const sq of [uci.slice(0, 2), uci.slice(2, 4)])
       await p.locator('[data-square="' + sq + '"]').click()
   }
+  await move(game.moves[critical.ply - 1].uci)
+  await p.getByText(/Tente outro lance/).waitFor()
+  assert.equal(await button('Ver comparação').count(), 0)
   await move(critical.best.pv[0])
   await button('Ver comparação').click()
   await p.setViewportSize({ width: 360, height: 800 })
@@ -160,6 +165,25 @@ try {
     assert.ok(p.url().endsWith('/' + runs[0].id + '/deep'))
     console.log('Aprofundamento separado, análise original e Professor na variante correta OK')
   }
+  await visit('games/import')
+  await button('PGN').click()
+  await p.locator('textarea').fill([688, 704].map((rating, i) =>
+    '[Event "Escala sintética"]\n[White "FixtureRating"]\n[Black "FixtureAdversário"]\n[Date "2025.12.' +
+    (i + 10) + '"]\n[WhiteElo "' + rating + '"]\n[Result "1-0"]\n\n1. e4 e5 1-0',
+  ).join('\n\n'))
+  await button('Importar PGN').click()
+  await p.getByText(/2 novas partidas/).waitFor()
+  await visit('progress')
+  await p.getByLabel('Plataforma · ritmo · perfil').selectOption(
+    await p.getByRole('option', { name: /FixtureRating/i }).getAttribute('value'),
+  )
+  assert.deepEqual(await p.locator('.trendAxis small').allTextContents(), ['685', '690', '695', '700', '705'])
+  await p.getByRole('button', { name: /688.*FixtureAdversário/i }).click()
+  await p.getByRole('status').filter({ hasText: /688/ }).waitFor()
+  await p.setViewportSize({ width: 360, height: 800 })
+  await shot('rating-axis-mobile')
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
+  console.log('Escala do rating e seleção exata no gráfico móvel OK')
   assert.deepEqual(errors, [])
 } catch (e) {
   console.error(errors, (await p.locator('body').innerText()).slice(-750))

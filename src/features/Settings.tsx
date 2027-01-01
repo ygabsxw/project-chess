@@ -2,8 +2,10 @@ import { Presets } from './analysis'
 import { useState } from 'react'
 import { api, useApp, go } from './store'
 import { download } from '@/domain/base'
+import { moveSoundEnabled, setMoveSound } from '@/components/board-sound'
 export default function Settings() {
   const { profile, change, user, records } = useApp()
+  const [sound, setSound] = useState(moveSoundEnabled)
   const [deleting, setDeleting] = useState(false),
     [error, msg] = useState(''),
     [busy, wait] = useState(false)
@@ -63,6 +65,13 @@ export default function Settings() {
               <option value="0">Clara</option>
               <option value="1">Escura</option>
             </select>
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={sound} onChange={(e) => {
+              setSound(e.target.checked)
+              setMoveSound(e.target.checked)
+            }} />
+            Som ao mover peças neste navegador
           </label>
           <small>
             Stockfish.js 19 Lite ·{' '}
