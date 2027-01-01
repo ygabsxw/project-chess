@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Game, GameResult, ProviderProfile, SkippedGames, SyncDirection, SyncPage } from "../../domain/game";
+import type { PublicRating } from "../../domain/profile";
 import {
   chooseSide, decodeCursor, emptySkipped, handleSchema, millisSchema, normalizePgn, PAGE_BYTES, PAGE_SIZE, ratingValue, safeParse,
 } from "./common";
@@ -59,12 +60,34 @@ type Player = z.infer<typeof playerSchema>;
 const finished = new Set(["mate", "resign", "stalemate", "timeout", "draw", "outoftime", "cheat", "insufficientMaterialClaim", "unknownFinish"]);
 const draws = new Set(["stalemate", "timeout", "draw", "outoftime", "insufficientMaterialClaim", "unknownFinish"]);
 
-export async function lichessProfile(http: ProviderHttp, handle: string, signal?: AbortSignal): Promise<ProviderProfile> {
+async function publicProfile(http: ProviderHttp, handle: string, signal?: AbortSignal) {
   const url = new URL("/api/user/" + encodeURIComponent(handle.toLowerCase()), root);
   url.searchParams.set("profile", "false");
   const response = await http.request("lichess", url, signal);
-  const profile = safeParse(profileSchema, await readJson(response, 512 * 1024));
+  return readJson(response, 512 * 1024);
+}
+
+export async function lichessProfile(http: ProviderHttp, handle: string, signal?: AbortSignal): Promise<ProviderProfile> {
+  const profile = safeParse(profileSchema, await publicProfile(http, handle, signal));
   return { id: profile.id, handle: profile.username };
+}
+
+const performance = z.object({ games: z.int().min(0), rating: z.int().positive(), prov: z.boolean().optional() });
+const ratingsSchema = profileSchema.extend({
+  perfs: z.object({
+    rapid: performance.optional(),
+    blitz: performance.optional(),
+    bullet: performance.optional(),
+    classical: performance.optional(),
+    correspondence: performance.optional(),
+    ultraBullet: performance.optional(),
+  }).optional(),
+});
+
+export async function lichessRatings(http: ProviderHttp, handle: string, signal?: AbortSignal): Promise<PublicRating[]> {
+  const profile = safeParse(ratingsSchema, await publicProfile(http, handle, signal));
+  return Object.entries(profile.perfs ?? {}).flatMap(([speed, perf]) =>
+    perf?.games ? [{ speed, value: perf.rating, provisional: perf.prov }] : []);
 }
 
 function lichessResult(status: string, winner?: "white" | "black"): GameResult | undefined {

@@ -1,6 +1,7 @@
 import { supabaseClient } from "./auth-supabase";
 import {verifyGame} from './game-input'
 import { z } from "zod";
+import { avatarFormat, avatarLimit, displayNameLimit, identityId } from "../domain/profile";
 import type { AuthSession } from "./auth";
 import { ApiError } from "./auth-http";
 import { localDatabase, transaction } from "./db";
@@ -17,6 +18,11 @@ export const collectionName = z.enum([
 export const recordId = z.string().min(1).max(200).regex(/^[a-zA-Z0-9_.:-]+$/);
 export const recordReference = z.strictObject({ collection: collectionName, id: recordId });
 export const recordUpdate = recordReference.extend({ data: z.unknown().refine((data) => data !== undefined) });
+const identitySchema = z.strictObject({
+  id: z.literal(identityId),
+  name: z.string().trim().min(1).max(displayNameLimit).optional(),
+  avatar: z.string().max(avatarLimit).regex(avatarFormat).optional(),
+});
 
 export const recordBatch = z.strictObject({
   owner: z.uuid(),
@@ -71,7 +77,12 @@ export async function writeRecords(session: AuthSession, input: RecordWriteInput
   for (const record of deletes) bytes += record.id.length + 128;
   if (bytes > maxWriteBytes) throw new ApiError(413, "payload_too_large", "O volume de dados excede o limite de envio.");
 
-  for(const entry of upserts)if(entry.collection==="games")verifyGame(entry.id,entry.data)
+  for (const entry of upserts) {
+    if (entry.collection === "games") verifyGame(entry.id, entry.data);
+    if (entry.collection === "profiles" && entry.id === identityId && !identitySchema.safeParse(entry.data).success) {
+      throw new ApiError(400, "profile_invalid", "Confira o nome e o arquivo da foto de perfil.");
+    }
+  }
   if (session.mode === "supabase") {
     // Only the server can write. Derive ownership from the verified session, never from the payload.
     const result = await supabaseClient(true).rpc("chess_write_records", {

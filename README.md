@@ -8,7 +8,7 @@ Treinador individual em português para estudar partidas **encerradas**. Projeto
 
 Use Node.js 24.4 ou superior e npm. Na raiz, execute `npm ci` e `npm run dev`. Abra [127.0.0.1:3000](http://127.0.0.1:3000). Para produção local, rode `npm run build` e `npm start`. Não são necessárias chaves para o modo local. Valide com `npm run lint`, `npm run typecheck` e `npm test`.
 
-Ao abrir, um visitante recebe uma sessão individual. Em Configurações, cadastre o e-mail e uma senha própria para preservar o perfil. Sem cadastro, perder os cookies pode impedir o acesso. Para outro dispositivo, é preciso acessar a mesma instalação. A base SQLite em `.chess/` requer disco persistente e fica fora do Git. Veja [persistência e Supabase](docs/storage.md) para configurar outra instalação com Postgres e RLS. Não use senhas de plataformas de xadrez.
+Entre com seu e-mail e senha do Project Chess para acessar os estudos. No cadastro, você pode indicar seus nomes públicos no Chess.com e no Lichess. Abra **Meu perfil** pelo avatar para editar nome e foto, gerenciar vínculos e consultar os ratings públicos por modalidade. Quem já estudou como visitante pode fazer o cadastro no mesmo navegador para manter os registros. A base SQLite em `.chess/` requer disco persistente e fica fora do Git. Veja [persistência e Supabase](docs/storage.md) para configurar outra instalação com Postgres e RLS.
 
 ## Decisões
 

@@ -4,23 +4,20 @@ import { api, useApp, go } from './store'
 import { download } from '@/domain/base'
 export default function Settings() {
   const { profile, change, user, records } = useApp()
-  const [action, pick] = useState('register'),
+  const [deleting, setDeleting] = useState(false),
     [error, msg] = useState(''),
     [busy, wait] = useState(false)
-  async function submit(data: FormData, task = action) {
+  async function submit(data: FormData, task: 'delete' | 'logout') {
     wait(true)
     msg('')
     try {
-      const response = await api<{ notice?: string }>('auth', {
+      await api('auth', {
         ...Object.fromEntries(data),
         action: task,
-        ...(task === 'delete' || task === 'register' ? { owner: user?.id } : {}),
+        ...(task === 'delete' ? { owner: user?.id } : {}),
       })
-      if (response.notice) msg(response.notice)
-      else {
-        go('today')
-        location.reload()
-      }
+      go('today')
+      location.reload()
     } catch (e) {
       msg((e as Error).message)
     } finally {
@@ -35,8 +32,8 @@ export default function Settings() {
       <div className="split">
         <section className="panel stack">
           <h3>Preferências de estudo</h3>
-          <a className="more" href="#games/import">
-            Gerenciar perfis conectados
+          <a className="more" href="#profile">
+            Meu perfil e contas vinculadas
           </a>
           <label>
             Nível
@@ -88,78 +85,33 @@ export default function Settings() {
           </button>
         </section>
         <section className="panel stack">
-          <h3>{user?.email || 'Perfil de visitante'}</h3>
-          {user?.conversionPending ? (
-            <p>Confirme o cadastro definindo a senha para este e-mail.</p>
-          ) : user?.guest ? (
-            <>
-              <p>
-                Crie uma conta do Project Chess para manter seus estudos se perder o acesso a este
-                navegador. Entrar em outra conta não transfere dados de visitante.
-              </p>
-              <div className="tabs">
-                <button aria-current={action === 'register'} onClick={() => pick('register')}>
-                  Criar conta
-                </button>
-                <button aria-current={action === 'login'} onClick={() => pick('login')}>
-                  Entrar
-                </button>
-              </div>
-            </>
-          ) : (
-            <button className="outline" disabled={busy} onClick={() => submit(new FormData(), 'logout')}>
-              Sair da conta
-            </button>
-          )}
-          {(user?.guest || user?.conversionPending || action === 'delete') && (
+          <h3>Minha conta</h3>
+          <p>{user?.email}</p>
+          <button className="outline" disabled={busy} onClick={() => submit(new FormData(), 'logout')}>
+            Sair da conta
+          </button>
+          {deleting && (
             <form
               className="stack"
               onSubmit={(e) => {
                 e.preventDefault()
-                submit(new FormData(e.currentTarget))
+                submit(new FormData(e.currentTarget), 'delete')
               }}
             >
-              {action === 'delete' ? (
-                <label>
-                  Para apagar sua conta e todos os seus dados, digite EXCLUIR
-                  <input required name="confirmation" pattern="EXCLUIR" />
-                </label>
-              ) : (
-                <label>
-                  E-mail
-                  <input
-                    type="email"
-                    required
-                    name="email"
-                    defaultValue={user?.email ?? undefined}
-                    autoComplete="email"
-                  />
-                </label>
-              )}
-              {(action !== 'delete' || !user?.guest) && (
-                <label>
-                  Senha do Project Chess (mín. 12 no cadastro)
-                  <input
-                    required
-                    type="password"
-                    minLength={action === 'register' ? 12 : 1}
-                    name="password"
-                    autoComplete={action === 'register' ? 'new-password' : 'current-password'}
-                  />
-                </label>
-              )}
-              <button disabled={busy}>
-                {action === 'delete'
-                  ? 'Apagar definitivamente'
-                  : action === 'login'
-                    ? 'Entrar'
-                    : 'Cadastrar'}
-              </button>
+              <label>
+                Para apagar sua conta e todos os seus dados, digite EXCLUIR
+                <input required name="confirmation" pattern="EXCLUIR" />
+              </label>
+              <label>
+                Senha do Project Chess
+                <input required type="password" name="password" autoComplete="current-password" />
+              </label>
+              <button disabled={busy}>Apagar definitivamente</button>
             </form>
           )}
           {error && <p role="alert">{error}</p>}
-          <button className="plain" onClick={() => pick(action === 'delete' ? 'register' : 'delete')}>
-            {action === 'delete' ? 'Cancelar exclusão' : 'Excluir conta e dados'}
+          <button className="plain" disabled={busy} onClick={() => setDeleting(!deleting)}>
+            {deleting ? 'Cancelar exclusão' : 'Excluir conta e dados'}
           </button>
         </section>
       </div>

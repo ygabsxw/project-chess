@@ -1,4 +1,5 @@
 import { chromium } from '@playwright/test'
+import { signInForTest } from './session.mjs'
 const browser = await chromium.launch({ channel: 'chrome' })
 try {
   const page = await browser.newPage()
@@ -6,7 +7,9 @@ try {
   page.on('response', (r) => {
     if (r.status() >= 400) console.log(r.status(), r.url())
   })
-  await page.goto(process.env.BASE_URL || 'http://127.0.0.1:3000')
+  const base = process.env.BASE_URL || 'http://127.0.0.1:3000'
+  await signInForTest(page, base)
+  await page.goto(base)
   await page
     .locator('main')
     .getByRole('heading', { name: 'Hoje', exact: true })

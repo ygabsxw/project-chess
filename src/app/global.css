@@ -185,6 +185,74 @@ button {
 .avatar {
   margin-left: 8px;
 }
+.profilePhoto {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.authPage {
+  max-width: 510px;
+}
+.signupLinks {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: 0;
+  padding: 12px;
+}
+.signupLinks legend {
+  font-size: 14px;
+  font-weight: 650;
+  padding: 0 5px;
+}
+.profileCardHeader {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.profilePortrait {
+  display: grid;
+  flex: 0 0 72px;
+  height: 72px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--tint);
+  color: var(--accent);
+  font-size: 28px;
+  font-weight: 650;
+}
+.profilePortrait svg {
+  width: 30px;
+  height: 30px;
+}
+.profileAccount {
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+  gap: 12px;
+}
+.ratingList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 115px), 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.ratingList > div {
+  background: var(--tint);
+  border-radius: 10px;
+  padding: 9px 12px;
+}
+.ratingList dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+.ratingList dd {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
 .plain,
 .more,
 .back {

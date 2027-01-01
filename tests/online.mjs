@@ -1,10 +1,13 @@
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
+import { signInForTest } from './session.mjs'
 const browser = await chromium.launch({ channel: 'chrome' })
 const page = await browser.newPage()
 page.setDefaultTimeout(48000)
 try {
-  await page.goto((process.env.BASE_URL || 'http://127.0.0.1:3000') + '/#games/import')
+  const base = process.env.BASE_URL || 'http://127.0.0.1:3000'
+  await signInForTest(page, base)
+  await page.goto(new URL('/#games/import', base).href)
   for (const [provider, name] of [
     ['Chess.com', process.env.CHESSCOM_HANDLE],
     ['Lichess', process.env.LICHESS_HANDLE],

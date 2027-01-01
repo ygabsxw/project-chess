@@ -1,14 +1,36 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { chessComGames, chessComProfile } from "../src/server/providers/chesscom";
+import { chessComGames, chessComProfile, chessComRatings } from "../src/server/providers/chesscom";
 import { ProviderHttp } from "../src/server/providers/http";
-import { lichessGames, lichessProfile } from "../src/server/providers/lichess";
+import { lichessGames, lichessProfile, lichessRatings } from "../src/server/providers/lichess";
 import { ApiError } from "../src/server/auth-http";
 import { POST as sync } from "../src/app/api/sync/route";
 
 const pgn = '[White "FixtureBranca"]\n[Black "FixturePreta"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 1-0';
 const endTime = Math.floor(Date.UTC(2026, 11, 20) / 1000);
 const months = ["2026/10", "2026/11", "2026/12"];
+
+test("mostra o rating atual por modalidade e ignora variantes e valores iniciais do Lichess", async () => {
+  const http = new ProviderHttp(async (address) => {
+    const url = new URL(String(address));
+    if (url.hostname === "api.chess.com") {
+      assert.equal(url.pathname, "/pub/player/fixture/stats");
+      return Response.json({
+        chess_rapid: { last: { rating: 1234 }, best: { rating: 1600 } },
+        chess_daily: { best: { rating: 1700 } },
+        chess960_daily: { last: { rating: 1500 } },
+      });
+    }
+    assert.equal(url.pathname, "/api/user/fixture");
+    return Response.json({ id: "fixture", username: "Fixture", perfs: {
+      rapid: { rating: 1500, games: 0 },
+      blitz: { rating: 1450, games: 3, prov: true },
+      atomic: { rating: 1520, games: 7 },
+    } });
+  });
+  assert.deepEqual(await chessComRatings(http, "Fixture"), [{ speed: "rapid", value: 1234 }]);
+  assert.deepEqual(await lichessRatings(http, "Fixture"), [{ speed: "blitz", value: 1450, provisional: true }]);
+});
 
 function chessGame(id: string, variant = "chess") {
   return {

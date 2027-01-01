@@ -3,7 +3,9 @@ import { ArrowRight, RefreshCw, Upload } from 'lucide-react'
 import { api, row, useApp } from './store'
 import { sources, opponent } from '@/domain/base'
 import type { parsePgnBatch } from '@/domain/pgn'
-import type { Game, ProviderProfile, Provider, SyncPage, GameSource, GameColor } from '@/domain/game'
+import type { Game, SyncPage, GameSource, GameColor } from '@/domain/game'
+import type { Account } from '@/domain/profile'
+import { findAccount } from './accounts'
 function parseFile(pgn: string, color: GameColor) {
   return new Promise<ReturnType<typeof parsePgnBatch>>((resolve, reject) => {
     const worker = new Worker(new URL('../domain/parse.worker.ts', import.meta.url))
@@ -23,16 +25,6 @@ function parseFile(pgn: string, color: GameColor) {
     }
     worker.postMessage({ pgn, color })
   })
-}
-export type Account = {
-  id: string
-  provider: Provider
-  handle: string
-  cursor?: string
-  at?: string
-  more?: boolean
-  direction?: string
-  message?: string
 }
 export default function Import() {
   const { games, user, write, list, save } = useApp()
@@ -65,20 +57,10 @@ export default function Import() {
           .map((e) => 'Partida ' + e.index + ' · ' + e.message)
           .join(' ')
       } else {
-        if (!account) {
-          const profile = await api<ProviderProfile>('sync', {
-            owner: user!.id,
-            provider: source,
-            handle: handle.trim(),
-            action: 'profile',
-          })
-          const id = source + ':' + profile.id
-          account = accounts.find((a) => a.id === id) || {
-            id,
-            provider: source as Provider,
-            handle: profile.handle,
-          }
+        if (!account && source !== 'pgn') {
+          account = await findAccount(user!.id, source, handle, accounts)
         }
+        if (!account) return
         const { provider, handle: username, cursor } = account
         const page = await api<SyncPage>('sync', {
           owner: user!.id,

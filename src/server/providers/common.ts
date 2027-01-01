@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { PgnError, parsePgn } from "../../domain/pgn";
 import type { Game, GameColor, GameResult, SkippedGames } from "../../domain/game";
+import { handleFormat } from "../../domain/profile";
 import { ApiError } from "../auth-http";
 import { invalidProviderData } from "./http";
 
-export const handleSchema = z.string().trim().regex(/^[a-zA-Z0-9_-]{2,40}$/u);
+export const handleSchema = z.string().trim().regex(handleFormat);
 export const millisSchema = z.number().int().min(0).max(8.64e15);
 export const PAGE_BYTES = 1400 * 1024;
 export const PAGE_SIZE = 16;

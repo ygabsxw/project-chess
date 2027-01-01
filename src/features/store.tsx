@@ -3,7 +3,8 @@ import { useState, useRef, useEffect, createContext, useContext } from 'react'
 import { useAnalysis } from './analysis'
 import type { Game } from '@/domain/game'
 import { defaults, type Profile } from '@/domain/base'
-type User = { id: string; email: string | null; guest: boolean; conversionPending?: boolean }
+import { identityId, isRegistered, type Identity } from '@/domain/profile'
+export type User = { id: string; email: string | null; guest: boolean; conversionPending?: boolean }
 type RecordData = { id: string }
 type Row = { collection: string; id: string; data: RecordData }
 export function row<T extends RecordData>(collection: string, data: T) {
@@ -31,7 +32,8 @@ export function useWorkspace() {
   const [records, set] = useState<Row[]>([]),
     [user, login] = useState<User>(),
     [path, navigate] = useState('today'),
-    [error, report] = useState('')
+    [error, report] = useState(''),
+    [ready, setReady] = useState(false)
   const queue = useRef(Promise.resolve())
   useEffect(() => {
     const route = () => {
@@ -42,9 +44,13 @@ export function useWorkspace() {
     window.addEventListener('hashchange', route)
     let stale = false
     async function load() {
-      let { user } = await api<{ user: User | null }>('auth')
+      const { user } = await api<{ user: User | null }>('auth')
       if (stale) return
-      if (!user) user = (await api<{ user: User }>('auth', { action: 'guest' })).user
+      if (!user || !isRegistered(user)) {
+        login(user ?? undefined)
+        setReady(true)
+        return
+      }
       const all: Row[] = []
       let offset: number | null = 0
       do {
@@ -57,6 +63,7 @@ export function useWorkspace() {
       if (!stale) {
         set(all)
         login(user)
+        setReady(true)
       }
     }
     load().catch((e) => report(e.message))
@@ -68,7 +75,8 @@ export function useWorkspace() {
   function list<T extends RecordData>(key: string) {
     return records.filter((r) => r.collection === key).map((r) => r.data as T)
   }
-  const profile = list<Profile>('profiles')[0] || defaults
+  const profile = list<Profile>('profiles').find(({ id }) => id === defaults.id) || defaults
+  const identity = list<Identity>('profiles').find(({ id }) => id === identityId)
   const games = list<Game>('games').sort((a, b) =>
     (b.endedAt || b.playedOn || '').localeCompare(a.endedAt || a.playedOn || ''),
   )
@@ -90,10 +98,12 @@ export function useWorkspace() {
   return {
     analysis: useAnalysis(records, write, report),
     user,
+    ready,
     records,
     list,
     games,
     profile,
+    identity,
     write,
     save,
     change,

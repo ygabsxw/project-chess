@@ -6,11 +6,10 @@ import {
   BookOpen,
   House,
   Settings2,
-  UserRound,
   Moon,
   Layers,
 } from 'lucide-react'
-import { Context, useWorkspace, go, useApp } from '@/features/store'
+import { Context, useWorkspace, useApp } from '@/features/store'
 import Connectivity from '@/features/Connectivity'
 import Coach from '@/features/Coach'
 import Progress from '@/features/Progress'
@@ -23,7 +22,10 @@ import Today from '@/features/Today'
 import Train from '@/features/Train'
 import Review from '@/features/Review'
 import Settings from '@/features/Settings'
+import Profile, { Avatar } from '@/features/Profile'
+import SignIn from '@/features/SignIn'
 import { example } from '@/domain/base'
+import { isRegistered } from '@/domain/profile'
 const links = [
   ['today', 'Hoje', House],
   ['games', 'Partidas', Layers],
@@ -41,6 +43,7 @@ function Screen() {
     return <Review key={[id, start, run].join('/')} game={game} start={Number(start)} />
   if (page === 'train') return <Train />
   if (page === 'settings') return <Settings />
+  if (page === 'profile') return <Profile />
   if (page === 'games') return <Games />
   if (page === 'repertoire') return <Repertoire key={id} />
   if (page === 'library') return <Library key={id} />
@@ -54,12 +57,31 @@ export default function Page() {
   const app = useWorkspace()
   const {
     user,
+    ready,
     profile,
+    identity,
     change,
     route: [page],
     error,
     report,
   } = app
+  if (!ready || !isRegistered(user)) {
+    return (
+      <div className="shell">
+        <div className="top">
+          <div className="wrap bar">
+            <div className="brand"><span /> Project Chess</div>
+          </div>
+        </div>
+        {ready ? <SignIn user={user} /> : (
+          <main className="wrap">
+            {error ? <div role="alert">{error} <button onClick={() => location.reload()}>Tentar de novo</button></div>
+              : <p role="status">Abrindo o Project Chess…</p>}
+          </main>
+        )}
+      </div>
+    )
+  }
   return (
     <Context.Provider value={app}>
       <div className={profile.dark ? 'shell dark' : 'shell'}>
@@ -101,9 +123,9 @@ export default function Page() {
               <a className="icon" aria-label="Configurações" href="#settings">
                 <Settings2 />
               </a>
-              <button aria-label="Minha conta" className="avatar" onClick={() => go('settings')}>
-                {user?.email?.[0]?.toUpperCase() || <UserRound />}
-              </button>
+              <a aria-label="Meu perfil" className="button avatar" href="#profile" aria-current={page === 'profile' ? 'page' : undefined}>
+                <Avatar photo={identity?.avatar} name={identity?.name || user?.email || undefined} size={40} />
+              </a>
             </div>
           </div>
         </div>
@@ -127,7 +149,7 @@ export default function Page() {
               </button>
             </div>
           )}
-          {user ? <Screen /> : !error && <p role="status">Abrindo seus estudos…</p>}
+          <Screen />
         </main>
       </div>
     </Context.Provider>

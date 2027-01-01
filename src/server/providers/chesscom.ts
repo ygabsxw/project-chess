@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import type { Game, GameResult, ProviderProfile, SkippedGames, SyncDirection, SyncPage } from "../../domain/game";
+import type { PublicRating } from "../../domain/profile";
 import { chooseSide, decodeCursor, emptySkipped, handleSchema, normalizePgn, PAGE_BYTES, PAGE_SIZE, ratingValue, safeParse } from "./common";
 import { decodeJson, ProviderHttp, readJson, readText } from "./http";
 
@@ -62,6 +63,21 @@ export async function chessComProfile(http: ProviderHttp, handle: string, signal
   const response = await http.request("chesscom", playerUrl(handle), signal);
   const profile = safeParse(profileSchema, await readJson(response, 512 * 1024));
   return { id: String(profile.player_id), handle: profile.username };
+}
+
+const gameStats = z.object({ last: z.object({ rating: z.int().positive() }).optional() });
+const statsSchema = z.object({
+  chess_rapid: gameStats.optional(),
+  chess_blitz: gameStats.optional(),
+  chess_bullet: gameStats.optional(),
+  chess_daily: gameStats.optional(),
+});
+
+export async function chessComRatings(http: ProviderHttp, handle: string, signal?: AbortSignal): Promise<PublicRating[]> {
+  const response = await http.request("chesscom", playerUrl(handle, "/stats"), signal);
+  const stats = safeParse(statsSchema, await readJson(response, 512 * 1024));
+  return Object.entries(stats).flatMap(([key, entry]) =>
+    entry?.last ? [{ speed: key.slice("chess_".length), value: entry.last.rating }] : []);
 }
 
 function cleanArchiveMonth(raw: string, handle: string): string | undefined {

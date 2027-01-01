@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
+import { signInForTest } from './session.mjs'
 const browser = await chromium.launch({ channel: 'chrome' })
 const p = await browser.newPage({ viewport: { width: 1280, height: 880 } })
 const errors = []
@@ -21,7 +22,9 @@ const records = async (collection) =>
     await (await p.request.get(new URL('/api/data?collection=' + collection, p.url()).href)).json()
   ).records.map((r) => r.data)
 try {
-  await p.goto(process.env.BASE_URL || 'http://127.0.0.1:3000')
+  const base = process.env.BASE_URL || 'http://127.0.0.1:3000'
+  await signInForTest(p, base)
+  await p.goto(base)
   await button('Importar partida').click()
   await button('PGN').click()
   const area = p.locator('textarea')

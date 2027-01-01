@@ -1,5 +1,6 @@
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
+import { signInForTest } from './session.mjs'
 const browser = await chromium.launch({ channel: 'chrome' })
 const p = await browser.newPage({ viewport: { width: 390, height: 840 }, hasTouch: true })
 p.setDefaultTimeout(7000)
@@ -13,7 +14,9 @@ const move = async (uci) => {
     await p.locator('[data-square="' + sq + '"]').tap()
 }
 try {
-  await p.goto(process.env.BASE_URL || 'http://127.0.0.1:3000')
+  const base = process.env.BASE_URL || 'http://127.0.0.1:3000'
+  await signInForTest(p, base)
+  await p.goto(base)
   await p.getByRole('heading', { name: 'Hoje' }).waitFor()
   await visit('review/example/6')
   await p.locator('.moves button').nth(5).tap()

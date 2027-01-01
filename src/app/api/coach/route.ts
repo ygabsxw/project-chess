@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isRegistered } from '@/domain/profile'
 import { applyAuthCookies, authenticate, readRequestJson, type AuthSession } from '@/server/auth'
 import { ApiError, errorResponse, jsonResponse } from '@/server/auth-http'
 import { readRecord, recordId } from '@/server/storage'
@@ -28,7 +29,7 @@ export async function POST(request: Request) {
     if (!body.success) throw new ApiError(400, 'invalid', 'Confira os dados da pergunta.')
     session = await authenticate(request)
     const { owner, run, ply, question, level, consent } = body.data
-    if (!session || owner !== session.user.id)
+    if (!session || !isRegistered(session.user) || owner !== session.user.id)
       throw new ApiError(403, 'denied', 'Confira a conta ativa.')
     const absent = new ApiError(
       422,

@@ -1,5 +1,6 @@
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
+import { signInForTest } from './session.mjs'
 const browser = await chromium.launch({ channel: 'chrome' })
 const ctx = await browser.newContext({ viewport: { width: 360, height: 800 }, hasTouch: true })
 const p = await ctx.newPage()
@@ -14,6 +15,7 @@ p.on('console', (m) => {
 })
 try {
   const base = process.env.BASE_URL || 'http://127.0.0.1:3100'
+  await signInForTest(p, base)
   await p.goto(base)
   await p.getByRole('heading', { name: 'Hoje', exact: true }).waitFor()
   await p.waitForFunction(() => navigator.serviceWorker.controller)
