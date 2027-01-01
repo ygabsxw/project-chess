@@ -73,3 +73,12 @@ Sem rede, abra **Lições offline** pelo aviso ou recarregue a página inicial. 
 ### Limites da análise
 
 A busca pode ser repetida uma vez se o motor não confirmar a variante principal. **Aprofundar lance** guarda a busca separada e permite alternar entre ela e a original. A precisão e o gráfico mantêm a configuração de origem. Um exercício já praticado permanece no calendário após nova análise se sua posição, cor e solução continuarem válidas. A leitura inicial traz o histórico do perfil em páginas e o mantém em memória. Para acervos grandes, acompanhe tempo de abertura e memória do navegador.
+
+### Cloudflare Workers
+
+O OpenNext empacota as rotas do Next.js para Workers. O build mantém a PWA e o Stockfish em Workers Static Assets, com a análise executada no navegador. O Worker usa Supabase para autenticação e dados. SQLite e o Ollama continuam disponíveis na instalação local. [Documentação do adaptador](https://developers.cloudflare.com/workers/framework-guides/web-apps/opennext/)
+
+1. Crie um projeto dedicado e siga a [configuração do Supabase](docs/storage.md). Aplique a migração, habilite entrada anônima e mantenha a confirmação de e-mail. O SMTP padrão do Supabase serve apenas aos endereços da equipe e tem limites de envio. [Configuração de SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
+2. Instale com `npm ci`, autorize o Wrangler com `npx wrangler login` e execute `npm run build:cloudflare`. Para testar no runtime do Worker, guarde os valores de `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` e `SUPABASE_SECRET_KEY` no arquivo local ignorado `.dev.vars` e rode `npm run preview:cloudflare`.
+3. Para publicar, use `npm run deploy:cloudflare -- --secrets-file /caminho/privado/worker.json`. Esse arquivo JSON deve conter os três valores do Supabase e, se a URL já for conhecida, `CHESS_PUBLIC_ORIGIN`. Mantenha o arquivo fora do repositório. O Wrangler guarda os valores como secrets do Worker. Depois de obter a URL HTTPS, configure `CHESS_PUBLIC_ORIGIN` e o Site URL no Supabase Auth com a mesma origem.
+4. No endereço publicado, verifique a entrada, a gravação após recarregar, a importação de PGN e a análise. O plano gratuito do Workers limita o tempo de CPU por requisição. A validação de importações grandes pode atingir esse limite. Em caso de regressão numa atualização, use `npx wrangler rollback` para voltar a uma versão anterior do Worker e preserve o banco. [Limites do Workers](https://developers.cloudflare.com/workers/platform/limits/)

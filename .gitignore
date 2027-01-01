@@ -16,3 +16,6 @@ public/engine/
 .chess/
 public/offline/
 public/sw.js
+.open-next/
+.wrangler/
+.dev.vars*
