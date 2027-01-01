@@ -6,6 +6,7 @@ import { type Decision, expectation, sanLine } from '@/domain/review'
 import Insights, { Chart } from './Insights'
 import { Notes } from './Games'
 import Board from '@/components/Board'
+import { playMoveSound } from '@/components/board-sound'
 import MoveBadge from '@/components/MoveBadge'
 import type { Game } from '@/domain/game'
 import { sources } from '@/domain/base'
@@ -55,10 +56,14 @@ export default function Review({ game: g, start }: { game: Game; start: number }
     select(Math.max(0, Math.min(i, g.moves.length)))
     explore([])
   }
+  function stepForward() {
+    if (ply < g.moves.length) playMoveSound()
+    seek(ply + 1)
+  }
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.defaultPrevented || (e.target as HTMLElement).closest('input, textarea, select')) return
-      if (e.key === 'ArrowRight') seek(ply + 1)
+      if (e.key === 'ArrowRight') stepForward()
       if (e.key === 'ArrowLeft') seek(ply - 1)
     }
     window.addEventListener('keydown', key)
@@ -132,7 +137,7 @@ export default function Review({ game: g, start }: { game: Game; start: number }
                 key={label}
                 aria-label={label}
                 disabled={to === ply || to < 0 || to > g.moves.length}
-                onClick={() => seek(to)}
+                onClick={label === 'Próximo' ? stepForward : () => seek(to)}
               >
                 <Icon />
               </button>

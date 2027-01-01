@@ -4,6 +4,14 @@ import assert from 'node:assert/strict'
 import { signInForTest } from './session.mjs'
 const browser = await chromium.launch({ channel: 'chrome' })
 const p = await browser.newPage({ viewport: { width: 1280, height: 880 } })
+await p.addInitScript(() => {
+  window.replaySounds = 0
+  const start = AudioBufferSourceNode.prototype.start
+  AudioBufferSourceNode.prototype.start = function (...args) {
+    window.replaySounds++
+    return start.apply(this, args)
+  }
+})
 const errors = []
 p.setDefaultTimeout(7000)
 p.on('response', async (r) => {
@@ -89,6 +97,22 @@ try {
       .map((d) => [d.ply, d.category, d.loss.toFixed(2), d.best.pv[0], d.reliable]),
   )
   await shot('analysis')
+  await button('Próximo').click()
+  await p.waitForFunction(() => window.replaySounds === 1)
+  await p.keyboard.press('ArrowRight')
+  await p.waitForFunction(() => window.replaySounds === 2)
+  await button('Fim').click()
+  await p.keyboard.press('ArrowRight')
+  assert.equal(await p.evaluate(() => window.replaySounds), 2)
+
+  const reviewHash = new URL(p.url()).hash.slice(1)
+  await visit('settings')
+  await p.getByLabel('Som ao mover peças neste navegador').uncheck()
+  await visit(reviewHash)
+  await button('Próximo').click()
+  assert.equal(await p.evaluate(() => window.replaySounds), 2)
+  console.log('Som no avanço da revisão, atalho e opção de silenciar OK')
+
   const critical = items
     .filter((d) => d.side === game.color && d.reliable && d.loss > 0.15)
     .sort((a, b) => b.loss - a.loss)[0]
