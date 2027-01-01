@@ -1,0 +1,60 @@
+# Roadmap de implementação e critérios de conclusão
+Status inicial: especificação, nenhuma implementação confirmada. Não marcar como entregue antes de verificar.
+ 
+## Fase 0 — Fundação e design exploratório
+- [ ] Inspecionar repo; escolher stack/versões suportadas e registrar ADR curta. Preparar app, gitignore, .env.example, README, banco/Auth, lint/typecheck/test runner e migrations.
+- [ ] Montar identidade original, tokens, estrutura responsiva, wire-flow Hoje/Partidas/Revisão/Treino; deixar design visual ao agente de design.
+- [ ] Modelo de dados mínimo e políticas de acesso. Fixtures sintéticas só para testes ou demo identificada.
+Aceite: dev server e build executam, usuário entra em shell navegável, acesso isolado, setup reproduzível.
+ 
+## Fase 1 — Importação real
+- [ ] Adaptadores Chess.com e Lichess, perfis vinculados, importação incremental/paginada com respeito a limites, jobs, status/retry. PGN local.
+- [ ] Normalização e persistência idempotente; filtros, detalhe, replay legal, relógios opcionais, origem, estados vazios.
+- [ ] Bloquear variantes não suportadas e partidas não terminadas com mensagens úteis.
+Aceite: importar uma partida terminada de cada plataforma com nomes fornecidos em configuração/teste manual, executar sync duas vezes sem duplicação, replay consistente; não inventar dados se acesso falhar.
+ 
+## Fase 2 — Revisão com motor
+- [ ] Adapter UCI Worker/WASM, budgets e escopo do MVP, logs de licença, progresso/cancelamento, persistência de resultados versionados.
+- [ ] Comparar alternativas e jogo real, normalizar perspectiva branco/preto, métricas próprias e seleção de momentos críticos; graph, eval, SAN, variantes e explorações.
+- [ ] Review guiado, explicações factuais sem LLM, precisão própria claramente definida.
+Aceite: uma partida real analisada, engine legal e UI responsiva; testar sinais/mate e casos PGN; cancelar/retomar sem perda; não copiar classificação proprietária.
+ 
+## Fase 3 — Evolução e insights
+- [ ] Ratings observados por origem/modalidade; resultados, séries temporais; precisão, métricas e cobertura.
+- [ ] Filtros, categorias, por fase/cor/abertura, exemplos e metas.
+- [ ] Perfil de habilidades com confiança, evidências e amostra; ausência de dados tratada.
+Aceite: dashboard útil para usuário novo e experiente, números auditáveis e coerentes com filtros; não misturar escalas nem imputar horas.
+ 
+## Fase 4 — Treino dos próprios erros e repetição
+- [ ] Extrair candidatos de partidas, validar soluções/alternativas; dicas, temas, replay e feedback.
+- [ ] Registrar tentativas e agendamento espaçado, revisão vencida e sessão Hoje com duração.
+- [ ] Garantir treino sem IA e histórico persistente.
+Aceite: erro real -> exercício -> tentativa -> feedback -> due date -> nova sessão; alternativas fortes aceitas.
+ 
+## Fase 5 — Repertório, aberturas e fundamentos
+- [ ] Biblioteca de aberturas com fonte/licença verificada, múltiplos repertórios/tags, editor e transposições, treino por cor e respostas.
+- [ ] Trilhas iniciante/intermediário e finais básicos, estudos/PGN; sugestões baseadas em evidências.
+- [ ] Plano diário adaptativo com edição, metas e reflexão.
+Aceite: configurar linha própria, praticar variação, lidar com desvio jogável, resumir dificuldades de abertura e agendar revisão.
+ 
+## Fase 6 — Treinador com IA (opcional)
+- [ ] Adapter LLM configurável, orçamento, prompts grounded, validação de variante/esquema, fallback, privacidade.
+- [ ] Chat contextual, perguntas guiadas e explicação adaptada, links para evidências, erros e incerteza.
+Aceite: explicar posição real usando engine, rejeitar linha ilegal e evidência ausente; sem chave, app continua funcional.
+ 
+## Fase 7 — PWA, refinamento e entrega
+- [ ] Revisão visual completa usando telas reais (mobile/desktop, claro/escuro, keyboard/touch, estados).
+- [ ] Jobs robustos, limites, performance medida em dispositivo-alvo; PWA instalável, offline parcial de estudos se viável.
+- [ ] Revisão segurança/isolamento/licenças/fair play e custo; instruções de deploy gratuito/baixo custo sem provisionamento pago automático.
+- [ ] Smoke test ponta a ponta: conectar/importar, analisar, estudar, revisar, acompanhar evolução.
+Aceite: deploy opcional reproduzível, sem credenciais, sem funcionalidade crítica mock, limites documentados e cada fase atualizada.
+ 
+## Backlog futuro (não bloquear)
+Importação em lote, adapter engine nativo, tablebase, treinamento de cálculo/visualização mental, estudo de partidas licenciadas, modos desafio, estatísticas de repertório mais profundas, notificações opt-in, análises de hábito, compartilhamento/exportação, internacionalização, app nativo se realmente necessário.
+ 
+## Estratégia de execução
+Começar com fases 0–1 e validar fluxo real; depois 2 (núcleo), 3–5 e finalmente IA opcional. Pode implementar em uma sessão longa, mas deixar cada marco utilizável e estado documentado para retomar. Evitar gastar cota em análises repetitivas ou pesquisa sem impacto. Testar pontos críticos e build uma vez por marco e repetir apenas após mudanças relevantes. Priorizar qualidade do produto e funcionalidade real.
+ 
+## Log de decisões
+- Inicial: Supabase como primeira opção (alternativa Neon), Next.js, engine local Worker, IA opcional, PT-BR, projeto pessoal. Confirmar versões/limites e custos oficiais antes de escolher provedores.
+- Registrar aqui mudanças justificadas: data, decisão, motivo, consequência, status.
