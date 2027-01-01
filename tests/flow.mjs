@@ -1,4 +1,4 @@
-import {readFileSync} from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
 const browser = await chromium.launch({ channel: 'chrome' })
@@ -25,9 +25,10 @@ try {
   await button('Importar PGN').click()
   await p.getByText(/Importe uma partida encerrada/).waitFor()
   assert.equal((await records('games')).length, 0)
-  if(process.env.PGN_PATH)await p.getByLabel('Minha cor').selectOption(process.env.SIDE||'b')
-  const sample = process.env.PGN_PATH? readFileSync(process.env.PGN_PATH,'utf8'):
-    '[Event "Teste sintético"]\n[White "Estudante"]\n[Black "Adversário"]\n[Result "0-1"]\n\n1. f3 e5 2. g4 Qh4# 0-1'
+  if (process.env.PGN_PATH) await p.getByLabel('Minha cor').selectOption(process.env.SIDE || 'b')
+  const sample = process.env.PGN_PATH
+    ? readFileSync(process.env.PGN_PATH, 'utf8')
+    : '[Event "Teste sintético"]\n[White "Estudante"]\n[Black "Adversário"]\n[Result "0-1"]\n\n1. f3 e5 2. g4 Qh4# 0-1'
   await area.fill(sample)
   await button('Importar PGN').click()
   await p.getByText(/1 nova/).waitFor()
@@ -36,7 +37,7 @@ try {
   assert.equal((await records('games')).length, 1)
   await p.getByText(/Revisar contra/).click()
   await button('Fim').click()
-  if(!process.env.PGN_PATH)await p.locator('[data-square="h4"][aria-label*="dama" i]').waitFor()
+  if (!process.env.PGN_PATH) await p.locator('[data-square="h4"][aria-label*="dama" i]').waitFor()
   await p.getByText('Notas e arquivo original').click()
   await p.getByLabel('Anotações').fill('Proteger a diagonal')
   await button('Salvar notas e cor').click()
@@ -45,7 +46,7 @@ try {
   await button('Favoritar').click()
   await p.locator('[aria-label="Favoritar"][aria-pressed="true"]').waitFor()
   await p.getByLabel('Buscar').fill('sem-jogo-para-essa-busca')
-  assert.equal(await p.locator('.gameLine').count(),0)
+  assert.equal(await p.locator('.gameLine').count(), 0)
   await button('Limpar filtros').click()
   await p.locator('.gameLine a').click()
   await p.reload()
@@ -53,35 +54,62 @@ try {
   assert.equal(await p.getByLabel('Anotações').inputValue(), 'Proteger a diagonal')
   await p.getByText('Notas e arquivo original').click()
   console.log('PGN ativo bloqueado, idempotência, mate e notas persistentes OK')
-  const started=Date.now()
+  const started = Date.now()
   await button('Analisar com Stockfish').click()
-  await p.locator('progress').waitFor({timeout:6000})
-  await p.waitForFunction(()=>document.querySelector('progress')?.value>=1,null,{timeout:8000})
+  await p.locator('progress').waitFor({ timeout: 6000 })
+  await p.waitForFunction(() => document.querySelector('progress')?.value >= 1, null, { timeout: 8000 })
   await button('Pausar análise').click()
   await button('Retomar análise').waitFor()
   await p.reload()
   await button('Retomar análise').click()
-  await p.getByText('Momentos da sua partida').waitFor({timeout:22000})
-  const runs=await records('runs')
-  assert.equal(runs.length,1)
-  assert.equal(runs[0].status,'completed')
-  const items=(await records('positions')).flatMap(c=>c.items)
-  const game=(await records('games'))[0]
-  assert.equal(items.length,game.moves.length)
-  console.log('Stockfish',Date.now()-started,'ms incluindo pausa e retomada',items.length,'decisões',items.filter(d=>d.reliable).length,'comparáveis',items.filter(d=>d.side===game.color&&d.loss>.15).map(d=>[d.ply,d.category,d.loss.toFixed(2),d.best.pv[0],d.reliable]))
+  await p.getByText('Momentos da sua partida').waitFor({ timeout: 22000 })
+  const runs = await records('runs')
+  assert.equal(runs.length, 1)
+  assert.equal(runs[0].status, 'completed')
+  const items = (await records('positions')).flatMap((c) => c.items)
+  const game = (await records('games'))[0]
+  assert.equal(items.length, game.moves.length)
+  console.log(
+    'Stockfish',
+    Date.now() - started,
+    'ms incluindo pausa e retomada',
+    items.length,
+    'decisões',
+    items.filter((d) => d.reliable).length,
+    'comparáveis',
+    items
+      .filter((d) => d.side === game.color && d.loss > 0.15)
+      .map((d) => [d.ply, d.category, d.loss.toFixed(2), d.best.pv[0], d.reliable]),
+  )
   await shot('analysis')
-  const critical=items.filter(d=>d.side===game.color&&d.reliable&&d.loss>.15).sort((a,b)=>b.loss-a.loss)[0]
+  const critical = items
+    .filter((d) => d.side === game.color && d.reliable && d.loss > 0.15)
+    .sort((a, b) => b.loss - a.loss)[0]
   assert.ok(critical)
   await p.locator('.plot button').nth(critical.ply).click()
   await button('Tentar posição').waitFor()
   await shot('detail')
   await button('Tentar posição').click()
-  const move=async uci=>{for(const sq of [uci.slice(0,2),uci.slice(2,4)])await p.locator('[data-square="'+sq+'"]').click()}
+  const move = async (uci) => {
+    for (const sq of [uci.slice(0, 2), uci.slice(2, 4)])
+      await p.locator('[data-square="' + sq + '"]').click()
+  }
   await move(critical.best.pv[0])
   await button('Ver comparação').click()
-  await p.setViewportSize({width:360,height:800})
+  await p.setViewportSize({ width: 360, height: 800 })
   await shot('detail-mobile')
-  await p.setViewportSize({width:1280,height:900})
+  await p.setViewportSize({ width: 1280, height: 900 })
+  await visit('progress')
+  await button('Precisão').click()
+  await p.getByText(/decisões válidas em 1/).waitFor()
+  await p.getByLabel('Meta de rating').fill('1600')
+  await button('Salvar meta').click()
+  await p.getByText(/Meta de rating · 1600/).waitFor()
+  await shot('progress')
+  await p.setViewportSize({ width: 360, height: 800 })
+  await shot('progress-mobile')
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
+  await p.setViewportSize({ width: 1280, height: 900 })
   assert.deepEqual(errors, [])
 } catch (e) {
   console.error(errors, (await p.locator('body').innerText()).slice(0, 750))

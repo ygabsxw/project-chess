@@ -10,6 +10,7 @@ import {
   Layers,
 } from 'lucide-react'
 import { Context, useWorkspace, go, useApp } from '@/features/store'
+import Progress from '@/features/Progress'
 import Games from '@/features/Games'
 import Today from '@/features/Today'
 import Train from '@/features/Train'
@@ -26,7 +27,6 @@ function Screen() {
   const {
     route: [page, id, start],
     games,
-    list,
   } = useApp()
   const game = id === 'example' ? example : games.find((g) => g.id === id)
   if (page === 'review' && game) return <Review key={id} game={game} start={Number(start)} />
@@ -44,15 +44,7 @@ function Screen() {
         </a>
       </>
     )
-  if (page === 'progress')
-    return (
-      <>
-        <header>
-          <h1>Evolução</h1>
-        </header>
-        <p>{list('attempts').length} tentativas registradas</p>
-      </>
-    )
+  if (page === 'progress') return <Progress />
   return <Today />
 }
 export default function Page() {
@@ -104,7 +96,16 @@ export default function Page() {
           </div>
         </div>
         <main className="wrap">
-        {app.analysis.current&&app.analysis.current!==app.route[1]&&<div className="between notice"><a className="more" href={'#review/'+app.analysis.current}>Análise em andamento · Abrir</a><button className="plain" onClick={app.analysis.stop}>Pausar</button></div>}
+          {app.analysis.current && app.analysis.current !== app.route[1] && (
+            <div className="between notice">
+              <a className="more" href={'#review/' + app.analysis.current}>
+                Análise em andamento · Abrir
+              </a>
+              <button className="plain" onClick={app.analysis.stop}>
+                Pausar
+              </button>
+            </div>
+          )}
           {error && (
             <div className="notice" role="alert">
               {error}{' '}

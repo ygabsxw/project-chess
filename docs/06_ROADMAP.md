@@ -20,9 +20,9 @@ Aceite: importar uma partida terminada de cada plataforma com nomes fornecidos e
 Aceite: uma partida real analisada, engine legal e UI responsiva; testar sinais/mate e casos PGN; cancelar/retomar sem perda; não copiar classificação proprietária.
  
 ## Fase 3 — Evolução e insights
-- [ ] Ratings observados por origem/modalidade; resultados, séries temporais; precisão, métricas e cobertura.
-- [ ] Filtros, categorias, por fase/cor/abertura, exemplos e metas.
-- [ ] Perfil de habilidades com confiança, evidências e amostra; ausência de dados tratada.
+- [x] Ratings observados por origem/modalidade; resultados, séries temporais; precisão, métricas e cobertura.
+- [x] Filtros, categorias, por fase/cor/abertura, exemplos e metas.
+- [x] Perfil de habilidades com confiança, evidências e amostra; ausência de dados tratada.
 Aceite: dashboard útil para usuário novo e experiente, números auditáveis e coerentes com filtros; não misturar escalas nem imputar horas.
  
 ## Fase 4 — Treino dos próprios erros e repetição
@@ -61,3 +61,4 @@ Começar com fases 0–1 e validar fluxo real; depois 2 (núcleo), 3–5 e final
 - F0 · phase/foundation · 8b5f6b3 e seguintes. Next 16, CSS, SQLite local e Supabase opcional (docs/storage.md). Lint, tipos, build, 5 testes e Chrome 360/1366 passaram. Auth remota depende de configuração. Próxima entrega é a importação.
 - F1 · phase/import · 710374a e seguintes. Chrome validou PGN encerrado, rejeição de ativo, replay, notas e duas sincronizações reais por plataforma, com 31 jogos Chess.com em duas páginas e 16 Lichess sem duplicação. Próxima entrega é a análise local.
 - F2 · phase/analysis. Worker Stockfish 19 Lite, expectativa v1, checkpoints atômicos e reanálise. Chrome local analisou PGN real de 27 meios-lances com pausa, reload, retomada e revisão guiada em 3,9 s na primeira medição. 26 testes passaram. Segue evolução por amostra.
+- F3 · phase/progress. Segmentação por origem, ritmo, perfil e preset. Cinco testes de agregação e smoke de meta e precisão no Chrome. Segue treino personalizado.

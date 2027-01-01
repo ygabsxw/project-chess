@@ -29,3 +29,7 @@ Stockfish.js **19.0.2** Lite single-thread (NNUE nn-61e7af4bb97d, hash UCI de 16
 Cada busca recebe a posição inicial e o histórico. Rápida, Completa e Profunda usam 100, 360 e 1400 ms por busca com 2, 3 e 4 variantes respectivamente. Se o lance jogado não constar entre as opções, o motor avalia separadamente com searchmoves. A interface guarda cada posição concluída e permite pausar, retomar após recarga e criar novas análises. O processamento depende da aba e pode ser suspenso em segundo plano. As análises do navegador são evidências privadas, sem autoridade sobre ratings oficiais.
 
 Em expectation-v1, E = 1 / (1 + exp(−cp/250)) do ponto de vista de quem joga. Mates valem 0 ou 1 conforme o lado. A perda é max(0, E da melhor linha − E do lance). Precisão própria = 100 × (1 − média das perdas). O gráfico mostra E das brancas. Lances forçados e inconclusivos são excluídos. Veja [regras de comparação e classificação](src/domain/review.ts). A escala é heurística. O orçamento rápido serve de triagem, aprofunde momentos importantes.
+
+## Evolução
+
+Selecione o perfil, origem, ritmo, período e preset. A série usa ratings observados por jogo, sem misturar modalidades. A última análise completa compatível por partida alimenta as médias. Os exemplos apontam para o lance. Aberturas contam decisões na abertura, a dimensão de tempo conta decisões sob pressão apenas quando há relógio e controle simples. Os limites de 20 e 100 observações descrevem o tamanho da amostra, sem inferência estatística de domínio.
