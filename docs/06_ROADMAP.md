@@ -26,9 +26,9 @@ Aceite: uma partida real analisada, engine legal e UI responsiva; testar sinais/
 Aceite: dashboard útil para usuário novo e experiente, números auditáveis e coerentes com filtros; não misturar escalas nem imputar horas.
  
 ## Fase 4 — Treino dos próprios erros e repetição
-- [ ] Extrair candidatos de partidas, validar soluções/alternativas; dicas, temas, replay e feedback.
-- [ ] Registrar tentativas e agendamento espaçado, revisão vencida e sessão Hoje com duração.
-- [ ] Garantir treino sem IA e histórico persistente.
+- [x] Extrair candidatos de partidas, validar soluções/alternativas; dicas, temas, replay e feedback.
+- [x] Registrar tentativas e agendamento espaçado, revisão vencida e sessão Hoje com duração.
+- [x] Garantir treino sem IA e histórico persistente.
 Aceite: erro real -> exercício -> tentativa -> feedback -> due date -> nova sessão; alternativas fortes aceitas.
  
 ## Fase 5 — Repertório, aberturas e fundamentos
@@ -62,3 +62,4 @@ Começar com fases 0–1 e validar fluxo real; depois 2 (núcleo), 3–5 e final
 - F1 · phase/import · 710374a e seguintes. Chrome validou PGN encerrado, rejeição de ativo, replay, notas e duas sincronizações reais por plataforma, com 31 jogos Chess.com em duas páginas e 16 Lichess sem duplicação. Próxima entrega é a análise local.
 - F2 · phase/analysis. Worker Stockfish 19 Lite, expectativa v1, checkpoints atômicos e reanálise. Chrome local analisou PGN real de 27 meios-lances com pausa, reload, retomada e revisão guiada em 3,9 s na primeira medição. 26 testes passaram. Segue evolução por amostra.
 - F3 · phase/progress. Segmentação por origem, ritmo, perfil e preset. Cinco testes de agregação e smoke de meta e precisão no Chrome. Segue treino personalizado.
+- F4 · phase/training. O smoke do PGN real incluiu a solução de um erro das pretas e a confirmação de intervals-v1 após recarregar. 38 testes. Próxima etapa é ampliar o material do plano.

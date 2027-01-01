@@ -841,3 +841,6 @@ progress{accent-color:var(--accent);width:100%;display:block;margin-top:5px}
 .results span:nth-child(2){background:#d1b470}
 .results span:nth-child(3){background:#bb6a55}
 .filters>.identityFilter{flex:2 1 292px}
+.summary{max-width:620px;margin:auto}
+.check{display:flex;align-items:center;gap:12px}
+.check input{width:19px;height:19px;accent-color:var(--accent);margin:0;flex:none}

@@ -33,3 +33,9 @@ Em expectation-v1, E = 1 / (1 + exp(−cp/250)) do ponto de vista de quem joga. 
 ## Evolução
 
 Selecione o perfil, origem, ritmo, período e preset. A série usa ratings observados por jogo, sem misturar modalidades. A última análise completa compatível por partida alimenta as médias. Os exemplos apontam para o lance. Aberturas contam decisões na abertura, a dimensão de tempo conta decisões sob pressão apenas quando há relógio e controle simples. Os limites de 20 e 100 observações descrevem o tamanho da amostra, sem inferência estatística de domínio.
+
+## Treinar
+
+As decisões do próprio lado com perda acima de 15 pontos percentuais e comparação confiável geram até cinco posições distintas por jogo. A solução inclui variantes próximas e uma nova busca compara lances legais fora da lista. O treino usa o motor local, sem IA externa. O plano em **Aprender** admite 5–60 minutos disponíveis e estima dois minutos por posição, limitado ao material disponível. É possível excluir tarefas antes de começar e pular durante a sessão.
+
+O algoritmo intervals-v1 usa 1, 3, 7, 14, 30 e 60 dias de 24 horas. Erros e ajuda reiniciam em um dia, com uma repetição adicional no fim da sessão em caso de erro. Fácil avança uma etapa extra e Difícil reduz o intervalo. Horários ficam em UTC e o dia aparece no fuso local.

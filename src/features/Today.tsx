@@ -1,3 +1,4 @@
+import { usePlan } from './plan'
 import {
   ArrowRight,
   BookOpen,
@@ -30,6 +31,7 @@ export function GameLink({ game: g }: { game: Game }) {
 }
 export default function Today() {
   const { games, profile, list } = useApp()
+  const { tasks, active, due, start } = usePlan()
   const now = new Date()
   const days = Array.from(
     { length: 7 },
@@ -61,9 +63,22 @@ export default function Today() {
               SESSÃO DIÁRIA
             </span>
             <h2>Treino do dia</h2>
-            <p>Pratique o mate na última fileira e aprenda a reconhecer um rei sem saída.</p>
-            <button onClick={() => go('train')}>
-              Iniciar treino <ArrowRight />
+            <p>
+              {active
+                ? 'Continue da posição em que parou.'
+                : !tasks.length
+                  ? 'Revisões em dia. Escolha um estudo para praticar.'
+                  : tasks.length === 1 && !tasks[0].gameId
+                    ? tasks[0].title + ' · Pratique em cerca de 2 minutos.'
+                    : tasks.length +
+                      ' exercícios · cerca de ' +
+                      tasks.length * 2 +
+                      ' min. ' +
+                      (due.length ? due.length + ' para revisar.' : 'Treine suas próprias decisões.')}
+            </p>
+            <button onClick={() => (active ? go('train/' + active.id) : start())}>
+              {active ? 'Retomar sessão' : tasks.length ? 'Iniciar treino' : 'Escolher estudo'}
+              <ArrowRight />
             </button>
           </div>
         </section>
@@ -110,7 +125,12 @@ export default function Today() {
           )}
         </section>
         <section>
-          <h3>Estudo livre</h3>
+          <div className="between">
+            <h3>Estudo livre</h3>
+            <a className="more" href="#learn">
+              Ajustar plano
+            </a>
+          </div>
           <a className="item" href="#review/example">
             <span className="tile">
               <BookOpen />

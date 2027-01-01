@@ -1,3 +1,4 @@
+import { usePlan } from './plan'
 import { useState } from 'react'
 import { ChevronRight, Play, Pause } from 'lucide-react'
 import { type Decision, expectation, accuracy, critical, formatScore, sanLine } from '@/domain/review'
@@ -55,6 +56,8 @@ type Props = {
 export default function Insights({ game: g, run, ply, seek, variant, guide, choose }: Props) {
   const { analysis, profile } = useApp()
   const [preset, pick] = useState(profile.preset || 'Rápida')
+  const { personal } = usePlan()
+  const exercise = personal.find((t) => t.gameId === g.id && (!ply || t.ply === ply))
   const busy = analysis.current === g.id
   const history = analysis.all.filter((r) => r.gameId === g.id)
   const done = run?.status === 'completed'
@@ -219,6 +222,11 @@ export default function Insights({ game: g, run, ply, seek, variant, guide, choo
           </div>
           {highlights.length > 0 && <button onClick={() => guide(highlights[0])}>Revisão guiada</button>}
         </>
+      )}
+      {exercise && done && (
+        <a className="button" href={'#train/' + exercise.id}>
+          Treinar meu erro
+        </a>
       )}
       {detail}
       {!busy &&

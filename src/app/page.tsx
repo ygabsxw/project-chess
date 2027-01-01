@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { Context, useWorkspace, go, useApp } from '@/features/store'
 import Progress from '@/features/Progress'
+import Learn from '@/features/Learn'
 import Games from '@/features/Games'
 import Today from '@/features/Today'
 import Train from '@/features/Train'
@@ -33,17 +34,7 @@ function Screen() {
   if (page === 'train') return <Train />
   if (page === 'settings') return <Settings />
   if (page === 'games') return <Games />
-  if (page === 'learn')
-    return (
-      <>
-        <header>
-          <h1>Aprender</h1>
-        </header>
-        <a href="#train" className="button">
-          Mate na última fileira
-        </a>
-      </>
-    )
+  if(page==='learn')return <Learn/>
   if (page === 'progress') return <Progress />
   return <Today />
 }
