@@ -237,7 +237,7 @@ function* splitGames(input: string): Iterable<string> {
     const startsGame = topLevel && !isComment(text) &&
       (sawResult || (tag && (sawMoves || tags.has(tag))));
     if (startsGame) {
-      yield input.slice(start, index).trim();
+      yield input.slice(start, index);
       start = index;
       sawMoves = false;
       sawResult = false;
@@ -250,8 +250,8 @@ function* splitGames(input: string): Iterable<string> {
     else if (!isComment(text)) sawMoves = true;
     if (isResult(text)) sawResult = true;
   }
-  const last = input.slice(start).trim();
-  if (last) yield last;
+  const last = input.slice(start);
+  if (last.trim()) yield last;
 }
 
 export function parsePgnBatch(input: string, color: GameColor = "w"): PgnBatch {
