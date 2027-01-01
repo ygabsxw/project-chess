@@ -20,7 +20,7 @@ export async function GET(request: Request) {
     if (!session) throw new ApiError(401, "unauthenticated", "Entre para carregar seus dados.");
     const query = querySchema.safeParse(Object.fromEntries(new URL(request.url).searchParams));
     if (!query.success) throw new ApiError(400, "invalid_query", "Confira os filtros da consulta.");
-    return applyAuthCookies(jsonResponse(await readRecords(session, query.data)), request, session);
+    return applyAuthCookies(jsonResponse({ ...await readRecords(session, query.data), owner: session.user.id }), request, session);
   } catch (error) {
     return applyAuthCookies(errorResponse(error), request, session);
   }

@@ -1,3 +1,4 @@
+import { supabaseClient } from "./auth-supabase";
 import {verifyGame} from './game-input'
 import { z } from "zod";
 import type { AuthSession } from "./auth";
@@ -72,7 +73,10 @@ export async function writeRecords(session: AuthSession, input: RecordWriteInput
 
   for(const entry of upserts)if(entry.collection==="games")verifyGame(entry.id,entry.data)
   if (session.mode === "supabase") {
-    const result = await session.client.rpc("chess_write_records", { p_upserts: upserts, p_deletes: deletes });
+    // Only the server can write. Derive ownership from the verified session, never from the payload.
+    const result = await supabaseClient(true).rpc("chess_write_records", {
+      p_owner: session.user.id, p_upserts: upserts, p_deletes: deletes,
+    });
     if (result.error) {
       if (result.error.code === "23514" || result.error.code === "22023") {
         throw new ApiError(400, "invalid_batch", "O armazenamento recusou os dados do lote.");

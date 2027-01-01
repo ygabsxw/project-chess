@@ -15,20 +15,21 @@ create table public.chess_records (
 
 alter table public.chess_records enable row level security;
 revoke all on public.chess_records from public, anon, authenticated;
-grant select, insert, update, delete on public.chess_records to authenticated;
+grant select on public.chess_records to authenticated;
+grant select, insert, update, delete on public.chess_records to service_role;
 
 create policy chess_records_owner on public.chess_records
   for all to authenticated
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
 
-create function public.chess_write_records(p_upserts jsonb, p_deletes jsonb)
+create function public.chess_write_records(p_owner uuid, p_upserts jsonb, p_deletes jsonb)
 returns void
 language plpgsql
 security invoker
 set search_path = ''
 as $function$
-declare owner_id uuid := auth.uid();
+declare owner_id uuid := p_owner;
 begin
   if owner_id is null then
     raise exception 'authentication required' using errcode = '42501';
@@ -97,8 +98,8 @@ as $function$
 $function$;
 
 revoke all on function public.chess_list_records(text, text, integer, integer) from public, anon, authenticated;
-revoke all on function public.chess_write_records(jsonb, jsonb) from public, anon, authenticated;
+revoke all on function public.chess_write_records(uuid, jsonb, jsonb) from public, anon, authenticated;
 grant execute on function public.chess_list_records(text, text, integer, integer) to authenticated;
-grant execute on function public.chess_write_records(jsonb, jsonb) to authenticated;
+grant execute on function public.chess_write_records(uuid, jsonb, jsonb) to service_role;
 
 commit;

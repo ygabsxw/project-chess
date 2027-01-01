@@ -59,7 +59,7 @@ test("preserva registros na conversão, encerra sessões e exclui dados do perfi
   assert.equal((await dataPost(request("data", original.cookie, { owner: original.userId, upserts }))).status, 200);
 
   const register = await authPost(request("auth", original.cookie, {
-    action: "register", email: "  TESTE@EXAMPLE.COM ", password,
+    action: "register", owner: original.userId, email: "  TESTE@EXAMPLE.COM ", password,
   }));
   assert.equal(register.status, 200);
   const promoted = await register.json();

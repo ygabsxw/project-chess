@@ -21,7 +21,7 @@ const actionSchema = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("delete"), owner:z.uuid(), confirmation: z.literal("EXCLUIR"), password: password.optional() }),
   z.strictObject({ action: z.literal("login"), ...credentials }),
   z.strictObject({
-    action: z.literal("register"), ...credentials,
+    action: z.literal("register"), owner: z.uuid().optional(), ...credentials,
     password: password.refine((value) => Array.from(value).length >= 12),
   }),
 ]);
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
       throw new ApiError(400, "invalid_auth_input", "Confira os dados preenchidos. Para cadastro, use pelo menos 12 caracteres na senha.");
     }
     session = await authenticate(request);
-    if (action.data.action === "delete" && action.data.owner !== session?.user.id)
+    if ((action.data.action === "delete" || action.data.action === "register") && action.data.owner !== session?.user.id)
       throw new ApiError(409, "session_changed", "A conta mudou. Atualize a página.");
     const outcome = await runAuthAction(request, action.data, session);
     const response = jsonResponse({ user: outcome.session?.user ?? null, mode: storageMode(), notice: outcome.notice });

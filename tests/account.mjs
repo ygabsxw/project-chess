@@ -27,6 +27,15 @@ try {
     (await (await page.request.get(new URL('/api/auth', page.url()).href)).json()).mode,
     'sqlite',
   )
+  const auth = new URL('/api/auth', page.url())
+  const owner = (await (await page.request.get(auth.href)).json()).user.id
+  const read = await (await page.request.get(new URL('/api/data', page.url()).href)).json()
+  assert.equal(read.owner, owner)
+  const stale = await page.request.post(auth.href, {
+    headers: { Origin: auth.origin },
+    data: { action: 'register', owner: randomUUID(), email, password },
+  })
+  assert.equal(stale.status(), 409)
   await button('Trocar tema').click()
   await page.locator('.shell.dark').waitFor()
   await settings()

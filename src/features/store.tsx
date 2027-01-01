@@ -48,7 +48,9 @@ export function useWorkspace() {
       const all: Row[] = []
       let offset: number | null = 0
       do {
-        const page: { records: Row[]; nextOffset: number | null } = await api('data?offset=' + offset)
+        const page: { owner: string; records: Row[]; nextOffset: number | null } = await api('data?offset=' + offset)
+        if (stale) return
+        if (page.owner !== user.id) throw new Error('A conta mudou. Atualize a página.')
         all.push(...page.records)
         offset = page.nextOffset
       } while (offset !== null)
