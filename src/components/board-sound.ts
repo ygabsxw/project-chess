@@ -23,15 +23,26 @@ export function playMoveSound() {
   try {
     const audio = context ??= new AudioContext()
     if (!sample) {
-      // A short impact with two decaying resonances, like wood landing on a board.
-      sample = audio.createBuffer(1, Math.ceil(audio.sampleRate * 0.075), audio.sampleRate)
+      // Shape the contact noise and the brief resonances of a solid wood surface.
+      const duration = 0.048
+      const { sampleRate } = audio
+      sample = audio.createBuffer(1, Math.ceil(sampleRate * duration), sampleRate)
       const wave = sample.getChannelData(0)
+      const upperFilter = 1 - Math.exp(-2 * Math.PI * 3900 / sampleRate)
+      const lowerFilter = 1 - Math.exp(-2 * Math.PI * 650 / sampleRate)
+      let softenedNoise = 0
+      let lowNoise = 0
       for (let i = 0; i < wave.length; i++) {
-        const t = i / audio.sampleRate
-        const click = (Math.random() * 2 - 1) * 0.18 * Math.exp(-230 * t)
-        const body = (Math.sin(2 * Math.PI * 480 * t) * 0.14 + Math.sin(2 * Math.PI * 920 * t) * 0.06)
-          * Math.exp(-92 * t)
-        wave[i] = (click + body) * Math.min(1, t / 0.001)
+        const time = i / sampleRate
+        const phase = 2 * Math.PI * time
+        softenedNoise += upperFilter * (Math.random() * 2 - 1 - softenedNoise)
+        lowNoise += lowerFilter * (softenedNoise - lowNoise)
+        const contact = (softenedNoise - lowNoise) * 0.44 * Math.exp(-420 * time)
+        const knock = (0.19 * Math.sin(phase * 296) + 0.13 * Math.sin(phase * 463))
+          * Math.exp(-155 * time)
+        const grain = 0.06 * Math.sin(phase * 784) * Math.exp(-310 * time)
+        const fade = Math.min(1, time / 0.0006, (duration - time) / 0.006)
+        wave[i] = (contact + knock + grain) * fade
       }
     }
     const source = audio.createBufferSource()
