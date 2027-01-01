@@ -1,6 +1,7 @@
 'use client'
 import {
   Sun,
+  MessagesSquare,
   ChartNoAxesCombined,
   BookOpen,
   House,
@@ -10,6 +11,7 @@ import {
   Layers,
 } from 'lucide-react'
 import { Context, useWorkspace, go, useApp } from '@/features/store'
+import Coach from '@/features/Coach'
 import Progress from '@/features/Progress'
 import Repertoire from '@/features/Repertoire'
 import Library from '@/features/Library'
@@ -26,6 +28,7 @@ const links = [
   ['games', 'Partidas', Layers],
   ['learn', 'Aprender', BookOpen],
   ['progress', 'Evolução', ChartNoAxesCombined],
+  ['coach', 'Professor', MessagesSquare],
 ] as const
 function Screen() {
   const {
@@ -41,6 +44,7 @@ function Screen() {
   if (page === 'library') return <Library key={id} />
   if (page === 'studies') return <Studies key={id + '-' + start} />
   if (page === 'learn') return <Learn />
+  if (page === 'coach') return <Coach key={id + '-' + start} />
   if (page === 'progress') return <Progress />
   return <Today />
 }

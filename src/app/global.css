@@ -998,3 +998,8 @@ nav.tabs {
     padding: 7px 9px;
   }
 }
+.dialogue{max-height:360px;overflow:auto}
+.dialogue:empty{display:none}
+.dialogue>div{border-left:3px solid var(--accent);padding-left:15px}
+@media(max-width:1050px) and (min-width:881px){.top nav a svg{display:none}}
+@media(max-width:410px){.top nav a{font-size:11px}}

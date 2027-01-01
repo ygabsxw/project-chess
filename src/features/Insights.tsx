@@ -228,6 +228,11 @@ export default function Insights({ game: g, run, ply, seek, variant, guide, choo
           Treinar meu erro
         </a>
       )}
+      {done && (!ply || d?.reliable) && (
+        <a className="more" href={'#coach/' + g.id + '/' + ply}>
+          Perguntar ao professor <ChevronRight />
+        </a>
+      )}
       {detail}
       {!busy &&
         (run ? (

@@ -38,8 +38,8 @@ Aceite: erro real -> exercício -> tentativa -> feedback -> due date -> nova ses
 Aceite: configurar linha própria, praticar variação, lidar com desvio jogável, resumir dificuldades de abertura e agendar revisão.
  
 ## Fase 6 — Treinador com IA (opcional)
-- [ ] Adapter LLM configurável, orçamento, prompts grounded, validação de variante/esquema, fallback, privacidade.
-- [ ] Chat contextual, perguntas guiadas e explicação adaptada, links para evidências, erros e incerteza.
+- [x] Adapter LLM configurável, orçamento, prompts grounded, validação de variante/esquema, fallback, privacidade.
+- [x] Chat contextual, perguntas guiadas e explicação adaptada, links para evidências, erros e incerteza.
 Aceite: explicar posição real usando engine, rejeitar linha ilegal e evidência ausente; sem chave, app continua funcional.
  
 ## Fase 7 — PWA, refinamento e entrega
@@ -64,3 +64,4 @@ Começar com fases 0–1 e validar fluxo real; depois 2 (núcleo), 3–5 e final
 - F3 · phase/progress. Segmentação por origem, ritmo, perfil e preset. Cinco testes de agregação e smoke de meta e precisão no Chrome. Segue treino personalizado.
 - F4 · phase/training. O smoke do PGN real incluiu a solução de um erro das pretas e a confirmação de intervals-v1 após recarregar. 38 testes. Próxima etapa é ampliar o material do plano.
 - F5 · phase/study · 86e68df e 9956e9d. Quatro linhas originais, transposições, cartões e PGN, 11 lições e três práticas. Chrome verificou resposta real no final de torre, empate defensivo, sessão e reflexão. Segue professor opcional.
+- F6 · phase/coach. Fallback no Chrome com a partida real, limpeza do histórico e validação de linha e nível testadas. Integração Ollama opcional não executada com modelo real. Próxima tarefa é PWA e revisão de entrega.

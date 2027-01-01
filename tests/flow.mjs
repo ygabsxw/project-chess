@@ -4,6 +4,10 @@ import assert from 'node:assert/strict'
 const browser = await chromium.launch({ channel: 'chrome' })
 const p = await browser.newPage({ viewport: { width: 1280, height: 880 } })
 const errors = []
+p.setDefaultTimeout(7000)
+p.on('response', async (r) => {
+  if (r.status() >= 400) console.log(r.url(), r.status(), (await r.json().catch(() => ({}))).error)
+})
 p.on('pageerror', (e) => errors.push(e.message))
 const button = (name) => p.getByRole('button', { name, exact: true })
 const visit = async (hash) => {
@@ -125,9 +129,22 @@ try {
   await shot('progress-mobile')
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
   await p.setViewportSize({ width: 1280, height: 900 })
+  await visit('coach/' + game.id + '/' + critical.ply)
+  await button('Que resposta eu deveria prever?').click()
+  await button('Limpar conversa').waitFor()
+  await p.locator('.dialogue .moves button').first().click()
+  await p.getByText(/Linha de análise/).waitFor()
+  await shot('coach')
+  await p.setViewportSize({ width: 360, height: 800 })
+  await shot('coach-mobile')
+  p.once('dialog', (d) => d.accept())
+  await button('Limpar conversa').click()
+  await button('Limpar conversa').waitFor({ state: 'detached' })
+  assert.equal((await records('threads')).length, 0)
+  console.log('Professor sem chave, variante clicável e exclusão OK')
   assert.deepEqual(errors, [])
 } catch (e) {
-  console.error(errors, (await p.locator('body').innerText()).slice(0, 750))
+  console.error(errors, (await p.locator('body').innerText()).slice(-750))
   throw e
 } finally {
   await browser.close()
