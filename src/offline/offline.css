@@ -2,13 +2,14 @@
   box-sizing: border-box;
 }
 html {
+  --bg: #f8f9f6;
+  background: var(--bg);
   scroll-padding-top: calc(env(safe-area-inset-top, 0px) + var(--pwa-top-clearance, 0px));
 }
 @supports (-webkit-touch-callout: none) {
   @media (display-mode: standalone) and (orientation: portrait) {
     html {
       --pwa-top-clearance: 28px;
-      background: #1b493b;
     }
   }
 }
@@ -17,7 +18,7 @@ body {
   --safe-right: env(safe-area-inset-right, 0px);
   margin: 0;
   padding: 0 var(--safe-right) env(safe-area-inset-bottom, 0px) var(--safe-left);
-  background: #f8f9f6;
+  background: var(--bg);
   color: #192e28;
   font:
     16px/1.55 system-ui,
@@ -31,7 +32,7 @@ body::before {
   z-index: 1;
   height: calc(env(safe-area-inset-top, 0px) + var(--pwa-top-clearance, 0px));
   margin-inline: calc(-1 * var(--safe-left)) calc(-1 * var(--safe-right));
-  background: #1b493b;
+  background: var(--bg);
   pointer-events: none;
 }
 main {

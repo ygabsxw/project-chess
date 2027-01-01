@@ -9,7 +9,6 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: '/',
     scope: '/',
     background_color: '#f8f9f6',
-    theme_color: '#1b493b',
     display: 'standalone',
     icons: [192, 512].map((n) => ({
       src: '/offline/' + n + '.png',
