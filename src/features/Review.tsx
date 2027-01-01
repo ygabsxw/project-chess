@@ -192,6 +192,7 @@ export default function Review({ game: g, start }: { game: Game; start: number }
                 })}
               </div>
               <p>Mova uma peça para explorar uma variante. Use ← e → para percorrer a partida.</p>
+              <a className="more" href={'#studies/new/'+g.id+'/'+ply}>Salvar posição da partida como estudo</a>
               {g.id !== 'example' && <Notes game={g} />}
             </>
           )}
