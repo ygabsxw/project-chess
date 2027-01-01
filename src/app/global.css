@@ -4,19 +4,11 @@
 html {
   --bg: #f8f9f6;
   background: var(--bg);
-  scroll-padding-top: calc(env(safe-area-inset-top, 0px) + var(--pwa-top-clearance, 0px));
+  scroll-padding-top: env(safe-area-inset-top, 0px);
 }
 html:has(.shell.dark) {
   --bg: #101915;
   color-scheme: dark;
-}
-@supports (-webkit-touch-callout: none) {
-  @media (display-mode: standalone) and (orientation: portrait) {
-    html {
-      /* iOS can draw its status bar blur past the reported safe area in an installed app. */
-      --pwa-top-clearance: 28px;
-    }
-  }
 }
 body,
 h1,
@@ -51,17 +43,6 @@ body {
   min-height: 100dvh;
   overflow-wrap: anywhere;
   padding-inline: var(--safe-left) var(--safe-right);
-}
-.shell::before {
-  content: '';
-  display: block;
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  height: calc(var(--safe-top) + var(--pwa-top-clearance, 0px));
-  margin-inline: calc(-1 * var(--safe-left)) calc(-1 * var(--safe-right));
-  background: var(--bg);
-  pointer-events: none;
 }
 .dark {
   color-scheme: dark;
@@ -307,6 +288,7 @@ button {
   background: var(--paper);
   border-bottom: 1px solid var(--line);
   margin-inline: calc(-1 * var(--safe-left)) calc(-1 * var(--safe-right));
+  padding-top: var(--safe-top);
   padding-inline: var(--safe-left) var(--safe-right);
 }
 .bar,

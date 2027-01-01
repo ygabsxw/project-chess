@@ -25,7 +25,7 @@ await build({
 writeFileSync(
   'public/offline/index.html',
   `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=auto">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Project Chess · Offline</title><link rel="icon" href="/offline/192.png">
 <link rel="stylesheet" href="/offline/study.css"></head><body><div id="root"></div>

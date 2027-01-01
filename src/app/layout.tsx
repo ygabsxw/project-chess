@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import '@fontsource-variable/dm-sans/index.css'
 import './global.css'
-export const viewport: Viewport = { viewportFit: 'cover' }
+export const viewport: Viewport = { viewportFit: 'auto' }
 export const metadata: Metadata = {
   other: { 'apple-mobile-web-app-capable': 'yes' },
   icons: { apple: '/offline/180.png' },
