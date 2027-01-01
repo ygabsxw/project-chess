@@ -1,1 +1,1 @@
-# Solarita
+# Project Chess
