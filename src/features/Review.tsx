@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Repeat2 } from 'lucide-react'
 import { Chess } from 'chess.js'
+import { Notes } from './Games'
 import Board from '@/components/Board'
 import type { Game } from '@/domain/game'
 import { sources } from '@/domain/base'
@@ -10,13 +11,23 @@ export default function Review({ game: g, start }: { game: Game; start: number }
     [variation, explore] = useState<string[]>([])
   const move = g.moves[ply - 1],
     fen = move?.fen || g.initialFen
+  const movesPanel=useRef<HTMLDivElement>(null)
+  useEffect(()=>{
+   const panel=movesPanel.current
+   if(!panel)return
+   const current=panel.querySelector<HTMLElement>('[aria-current=true]')
+   if(current){
+    const dy=current.getBoundingClientRect().top-panel.getBoundingClientRect().top
+    if(dy<0||dy+current.offsetHeight>panel.clientHeight)panel.scrollTop+=dy-panel.clientHeight/2
+   }else panel.scrollTop=0
+  },[ply])
   function seek(i: number) {
     select(Math.max(0, Math.min(i, g.moves.length)))
     explore([])
   }
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest('input, textarea, select')) return
+      if (e.defaultPrevented || (e.target as HTMLElement).closest('input, textarea, select')) return
       if (e.key === 'ArrowRight') seek(ply + 1)
       if (e.key === 'ArrowLeft') seek(ply - 1)
     }
@@ -100,7 +111,7 @@ export default function Review({ game: g, start }: { game: Game; start: number }
             </p>
           )}
           <h4>Lances</h4>
-          <div className="moves">
+          <div ref={movesPanel} className="moves">
             {g.moves.map((m, i) => {
               const [, turn, , , , full] = (g.moves[i - 1]?.fen || g.initialFen).split(' ')
               return (
@@ -112,6 +123,7 @@ export default function Review({ game: g, start }: { game: Game; start: number }
             })}
           </div>
           <p>Mova uma peça para explorar uma variante. Use ← e → para percorrer a partida.</p>
+          {g.id !== 'example' && <Notes game={g} />}
         </aside>
       </div>
     </>

@@ -10,6 +10,7 @@ import {
   Layers,
 } from 'lucide-react'
 import { Context, useWorkspace, go, useApp } from '@/features/store'
+import Games from '@/features/Games'
 import Today from '@/features/Today'
 import Train from '@/features/Train'
 import Review from '@/features/Review'
@@ -31,17 +32,7 @@ function Screen() {
   if (page === 'review' && game) return <Review key={id} game={game} start={Number(start)} />
   if (page === 'train') return <Train />
   if (page === 'settings') return <Settings />
-  if (page === 'games')
-    return (
-      <>
-        <header>
-          <h1>Partidas</h1>
-        </header>
-        <a href="#review/example" className="button">
-          Explorar partida de exemplo
-        </a>
-      </>
-    )
+  if (page === 'games') return <Games />
   if (page === 'learn')
     return (
       <>

@@ -21,7 +21,7 @@ export const opponent = (g: Game) => (g.color === 'w' ? g.black : g.white)
 export const outcome = (g: Game) =>
   g.result === '1/2-1/2' ? 'Empate' : (g.result === '1-0') === (g.color === 'w') ? 'Vitória' : 'Derrota'
 export const date = (iso?: string | null) =>
-  iso ? new Date(iso).toLocaleDateString('pt-BR') : 'Sem data'
+  iso ? new Date(iso.length === 10 ? iso + 'T12:00:00' : iso).toLocaleDateString('pt-BR') : 'Sem data'
 export function download(name: string, content: string) {
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob([content], { type: 'text/plain;charset=utf-8' }))
@@ -59,4 +59,8 @@ export const basic = {
   prompt: 'Jogue de brancas e dê xeque-mate em um lance.',
   hint: 'O rei está preso atrás dos próprios peões. Use a coluna aberta.',
   solution: 'a1a8',
+}
+export function pace(speed:string){
+ const names:Record<string,string>={unknown:'Ritmo não informado',rapid:'Rápida',daily:'Diária',classical:'Clássica',bullet:'Bullet',blitz:'Blitz',ultraBullet:'Ultrabullet',correspondence:'Por correspondência'}
+ return Object.hasOwn(names,speed)?names[speed]:speed
 }

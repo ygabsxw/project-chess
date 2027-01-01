@@ -9,7 +9,7 @@ import {
   Target,
 } from 'lucide-react'
 import { go, useApp } from './store'
-import { opponent, outcome, sources, date } from '@/domain/base'
+import { pace, opponent, outcome, sources, date } from '@/domain/base'
 import type { Game } from '@/domain/game'
 export function GameLink({ game: g }: { game: Game }) {
   return (
@@ -20,7 +20,7 @@ export function GameLink({ game: g }: { game: Game }) {
       <div className="grow">
         <b>{opponent(g)}</b>
         <small>
-          {sources[g.provider]} · {g.speed} · {date(g.endedAt || g.playedOn)}
+          {sources[g.provider]} · {pace(g.speed)} · {date(g.endedAt || g.playedOn)}
         </small>
       </div>
       <strong>{outcome(g)}</strong>
