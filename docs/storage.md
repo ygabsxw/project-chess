@@ -1,0 +1,29 @@
+# Contas e armazenamento
+
+## Uso pessoal local
+
+Com Node.js 24.4 ou superior, instale as dependências com `npm ci` e execute `npm run dev`. O primeiro acesso cria um perfil de visitante no SQLite. O banco reside em `.chess/chess.sqlite` por padrão. Defina `CHESS_DB_PATH` para escolher um arquivo em disco persistente. O SQLite fica vinculado a uma instância do servidor, idealmente em loopback.
+
+O cadastro com e-mail e senha do Project Chess converte o perfil atual e mantém os estudos. O e-mail local funciona como identificador, sem envio de mensagem ou recuperação de senha. A sessão de visitante depende do cookie deste navegador. O cookie dura até um ano. Entrar em outra conta, remover o cookie ou sair de um perfil de visitante encerra o acesso a ele. Use **Configurações** para exportar os registros antes de trocar de conta. A exclusão pede confirmação e senha para contas cadastradas.
+
+A primeira inicialização cria as tabelas locais transacionalmente pela migração versionada em `src/server/db.ts`. Para backup, desligue o servidor antes de copiar a pasta do banco e preserve todos os arquivos associados ao SQLite. O banco contém material privado.
+
+## Supabase opcional
+
+Use o Supabase quando precisar compartilhar a instalação entre dispositivos ou usar armazenamento fora do servidor web.
+
+1. Em um projeto Supabase dedicado, aplique [migrations/001_supabase.sql](../migrations/001_supabase.sql) no SQL Editor. A migração cria o armazenamento e as políticas RLS que vinculam os registros à identidade autenticada.
+2. Configure `CHESS_STORAGE=supabase`, `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY` no servidor. A chave legada com papel `anon` também é aceita. Reserve `SUPABASE_SECRET_KEY` à exclusão da conta e à conversão do visitante. Guarde a chave privada no servidor.
+3. Configure `CHESS_PUBLIC_ORIGIN` com a origem pública HTTPS, por exemplo `https://meu-xadrez.example`, e a mesma URL no Supabase Auth. Use `http://localhost:3000` para desenvolvimento. Essa origem ancora as validações de solicitações e o redirecionamento de e-mails.
+4. Habilite autenticação por e-mail e entrada anônima no Supabase Auth para o fluxo de visitante. Configure entrega de e-mail e mantenha a confirmação de e-mail. Depois de confirmar o endereço de um visitante, volte ao mesmo navegador para concluir a senha em **Configurações**. O ID mantém os estudos no mesmo perfil.
+5. Verifique quotas de autenticação, configure proteção contra abuso e teste cadastro, sessão, exclusão e isolamento antes de usar a configuração remota com dados privados. A interface atual não inclui um formulário CAPTCHA nem recuperação de senha. Use a configuração remota em instalações de acesso restrito enquanto essas integrações estiverem pendentes.
+
+Trocar o backend seleciona outro banco. A exportação de dados é manual. Normas de autenticação e RLS seguem a documentação oficial. [Autenticação por senha](https://supabase.com/docs/guides/auth/passwords) · [Conversão de visitante](https://supabase.com/docs/guides/auth/auth-anonymous/convert) · [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security)
+
+## Contrato interno
+
+- `GET /api/auth` retorna o usuário desta sessão e o modo de armazenamento. `POST /api/auth` aceita `guest`, `register`, `login`, `logout` e `delete`.
+- `GET /api/data` usa paginação com `nextOffset` e admite os filtros `collection` e `id`. A persistência inclui a coleção, identificador, conteúdo JSON e data de atualização.
+- `POST /api/data` aceita `{ owner, upserts, deletes }`. A identidade vem do cookie. O campo `owner` detecta quando a conta ativa mudou em outra aba. O limite de cada lote é de 100 operações e 2 MiB. Cada registro comporta até 512 KiB.
+- Os registros pertencem ao usuário autenticado. O conteúdo enviado pelo navegador tem a confiança de dados pessoais fornecidos pelo usuário.
+- `node --import tsx --test tests/storage.test.ts` verifica sessões, conversão local, exclusão, isolamento, escrita e paginação com SQLite real.
