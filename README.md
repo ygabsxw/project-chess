@@ -39,3 +39,11 @@ Selecione o perfil, origem, ritmo, período e preset. A série usa ratings obser
 As decisões do próprio lado com perda acima de 15 pontos percentuais e comparação confiável geram até cinco posições distintas por jogo. A solução inclui variantes próximas e uma nova busca compara lances legais fora da lista. O treino usa o motor local, sem IA externa. O plano em **Aprender** admite 5–60 minutos disponíveis e estima dois minutos por posição, limitado ao material disponível. É possível excluir tarefas antes de começar e pular durante a sessão.
 
 O algoritmo intervals-v1 usa 1, 3, 7, 14, 30 e 60 dias de 24 horas. Erros e ajuda reiniciam em um dia, com uma repetição adicional no fim da sessão em caso de erro. Fácil avança uma etapa extra e Difícil reduz o intervalo. Horários ficam em UTC e o dia aparece no fuso local.
+
+## Material de estudo
+
+As lições, exemplos e comentários de abertura foram escritos para este projeto. As linhas ilustram conceitos e escolhas pessoais, sem classificar todo desvio como erro. As ideias do repertório e as linhas salvas aparecem no plano diário ao lado das revisões e problemas das próprias partidas. O plano combina vencimento, frequência de erros, nível e tema escolhido. Uma sessão já iniciada preserva sua sequência.
+
+Em **Aprender → Meus estudos**, crie coleções, monte uma sequência ou carregue FEN e PGN de estudo. A revisão também oferece **Salvar posição**. Uma linha com lances vira cartão de memória para reproduzir o primeiro lance escolhido. Os estudos manuais ficam separados do histórico competitivo e não recebem sugestões do motor. Em **Trilhas e finais**, o adversário local só joga em posições próprias do curso. A prática com motor usa busca limitada, sem garantia de jogo perfeito.
+
+Os scripts de navegador usam uma sessão nova e gravam capturas apenas em /tmp. Rode `node tests/study.mjs` para testar estudo por toque, resolução, retomada e diário, ou `node tests/account.mjs` para testar uma conta local descartável. Use este último somente no modo SQLite, sem serviços de e-mail. Para o teste com PGN próprio, use `PGN_PATH=/caminho/partida.pgn SIDE=b node tests/flow.mjs` com uma partida encerrada em que o lado escolhido tenha um erro claro que gere exercício.

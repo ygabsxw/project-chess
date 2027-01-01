@@ -11,6 +11,9 @@ import {
 } from 'lucide-react'
 import { Context, useWorkspace, go, useApp } from '@/features/store'
 import Progress from '@/features/Progress'
+import Repertoire from '@/features/Repertoire'
+import Library from '@/features/Library'
+import Studies from '@/features/Studies'
 import Learn from '@/features/Learn'
 import Games from '@/features/Games'
 import Today from '@/features/Today'
@@ -34,7 +37,10 @@ function Screen() {
   if (page === 'train') return <Train />
   if (page === 'settings') return <Settings />
   if (page === 'games') return <Games />
-  if(page==='learn')return <Learn/>
+  if (page === 'repertoire') return <Repertoire key={id} />
+  if (page === 'library') return <Library key={id} />
+  if (page === 'studies') return <Studies key={id + '-' + start} />
+  if (page === 'learn') return <Learn />
   if (page === 'progress') return <Progress />
   return <Today />
 }
@@ -62,7 +68,16 @@ export default function Page() {
                 <a
                   key={key}
                   href={'#' + key}
-                  aria-current={key === ({ review: 'games', train: 'learn' }[page] || page)}
+                  aria-current={
+                    key ===
+                    ({
+                      review: 'games',
+                      train: 'learn',
+                      studies: 'learn',
+                      library: 'learn',
+                      repertoire: 'learn',
+                    }[page] || page)
+                  }
                 >
                   <Icon />
                   {title}

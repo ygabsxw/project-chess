@@ -74,7 +74,11 @@ export default function Today() {
                       ' exercícios · cerca de ' +
                       tasks.length * 2 +
                       ' min. ' +
-                      (due.length ? due.length + ' para revisar.' : 'Treine suas próprias decisões.')}
+                      (due.length
+                        ? Math.min(due.length, tasks.length) + ' para revisar.'
+                        : tasks.some((t) => t.gameId)
+                          ? 'Revise suas decisões.'
+                          : 'Pratique diferentes temas.')}
             </p>
             <button onClick={() => (active ? go('train/' + active.id) : start())}>
               {active ? 'Retomar sessão' : tasks.length ? 'Iniciar treino' : 'Escolher estudo'}

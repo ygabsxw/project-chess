@@ -201,6 +201,7 @@ function Solve({ task: t, session: s }: { task: Exercise; session?: Session }) {
           {!trial ? (
             <>
               <p>{t.prompt}</p>
+              {!t.gameId && <b>{side === 'w' ? 'Brancas' : 'Pretas'} jogam</b>}
               {hint > 0 && (
                 <p className="notice">
                   {hint === 1

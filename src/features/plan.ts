@@ -1,3 +1,7 @@
+import { lessons } from '@/domain/lessons'
+import { repertoireTasks, type RepertoireLine } from '@/domain/repertoire'
+import { plan } from '@/domain/planner'
+import { studyTasks, type Study } from '@/domain/study'
 import { basic } from '@/domain/base'
 import { candidates, type Attempt, type Exercise } from '@/domain/training'
 import { useApp, go } from './store'
@@ -26,27 +30,14 @@ export function usePlan() {
   const sessions = list<Session>('sessions').sort((a, b) => b.started.localeCompare(a.started))
   const active = sessions.find((s) => !s.ended)
   const personal = candidates(games, analysis.all)
-  const pool = [...personal, starter]
-  const last = (id: string) => recent.find((a) => a.exercise === id)
-  const due = pool.filter((e) => {
-    const a = last(e.id)
-    return a?.due && Date.parse(a.due) <= Date.now()
-  })
-  const weight = (e: Exercise) => {
-    const a = last(e.id)
-    const repeated = personal.filter((p) => p.theme === e.theme).length
-    const level = ['Iniciante', 'Intermediário', 'Avançado'].indexOf(profile.level) + 1
-    return (
-      (due.includes(e) ? 100 : 0) +
-      (a ? 0 : 20) +
-      (e.gameId ? 12 : 0) +
-      Math.min(repeated, 5) +
-      (profile.focus === e.theme ? 15 : 0) -
-      Math.abs(e.difficulty - level) * 2
-    )
-  }
-  const sorted = pool.filter((e) => !last(e.id) || due.includes(e)).sort((a, b) => weight(b) - weight(a))
-  const tasks = sorted.slice(0, Math.max(1, Math.floor(profile.minutes / 2)))
+  const pool = [
+    ...personal,
+    ...repertoireTasks(list<RepertoireLine>('lines')),
+    ...studyTasks(list<Study>('studies')),
+    starter,
+    ...lessons,
+  ]
+  const { tasks, due, last } = plan(pool, recent, profile, Date.now())
   async function start(items: Exercise[] = tasks) {
     if (!items.length) return go('learn')
     const session: Session = {

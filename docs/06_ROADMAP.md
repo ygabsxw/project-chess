@@ -32,9 +32,9 @@ Aceite: dashboard útil para usuário novo e experiente, números auditáveis e 
 Aceite: erro real -> exercício -> tentativa -> feedback -> due date -> nova sessão; alternativas fortes aceitas.
  
 ## Fase 5 — Repertório, aberturas e fundamentos
-- [ ] Biblioteca de aberturas com fonte/licença verificada, múltiplos repertórios/tags, editor e transposições, treino por cor e respostas.
-- [ ] Trilhas iniciante/intermediário e finais básicos, estudos/PGN; sugestões baseadas em evidências.
-- [ ] Plano diário adaptativo com edição, metas e reflexão.
+- [x] Biblioteca de aberturas com fonte/licença verificada, múltiplos repertórios/tags, editor e transposições, treino por cor e respostas.
+- [x] Trilhas iniciante/intermediário e finais básicos, estudos/PGN; sugestões baseadas em evidências.
+- [x] Plano diário adaptativo com edição, metas e reflexão.
 Aceite: configurar linha própria, praticar variação, lidar com desvio jogável, resumir dificuldades de abertura e agendar revisão.
  
 ## Fase 6 — Treinador com IA (opcional)
@@ -63,3 +63,4 @@ Começar com fases 0–1 e validar fluxo real; depois 2 (núcleo), 3–5 e final
 - F2 · phase/analysis. Worker Stockfish 19 Lite, expectativa v1, checkpoints atômicos e reanálise. Chrome local analisou PGN real de 27 meios-lances com pausa, reload, retomada e revisão guiada em 3,9 s na primeira medição. 26 testes passaram. Segue evolução por amostra.
 - F3 · phase/progress. Segmentação por origem, ritmo, perfil e preset. Cinco testes de agregação e smoke de meta e precisão no Chrome. Segue treino personalizado.
 - F4 · phase/training. O smoke do PGN real incluiu a solução de um erro das pretas e a confirmação de intervals-v1 após recarregar. 38 testes. Próxima etapa é ampliar o material do plano.
+- F5 · phase/study · 86e68df e 9956e9d. Quatro linhas originais, transposições, cartões e PGN, 11 lições e três práticas. Chrome verificou resposta real no final de torre, empate defensivo, sessão e reflexão. Segue professor opcional.

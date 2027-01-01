@@ -1,0 +1,154 @@
+.pageHeader {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.heading {
+  display: grid;
+  gap: 5px;
+}
+
+.listLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(255px, 0.4fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.listFilters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.listFilters select {
+  width: auto;
+  max-width: 100%;
+  margin-top: 0;
+}
+
+.list {
+  display: grid;
+}
+
+.entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 19px 4px;
+  border-top: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+.entry:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+
+.entry > span {
+  margin-top: 3px;
+}
+
+.entry h3 + small {
+  margin-top: 4px;
+}
+
+.entry p {
+  margin-top: 6px;
+}
+
+.entry svg {
+  width: 16px;
+  flex: 0 0 16px;
+  margin-top: 4px;
+  color: var(--accent);
+}
+
+.guide svg {
+  color: var(--accent);
+}
+
+.guide h2 {
+  font-size: 23px;
+}
+
+.editorFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.lineText {
+  word-spacing: 0.23em;
+}
+
+.branches {
+  display: grid;
+  gap: 6px;
+}
+
+.branches button {
+  display: grid;
+  grid-template-columns: minmax(3ch, auto) 1fr auto;
+  justify-items: start;
+  text-align: left;
+  gap: 9px;
+}
+
+.branches button span {
+  font-weight: 450;
+}
+
+.idea {
+  border-radius: 12px;
+  background: var(--tint);
+  color: var(--ink);
+  padding: 12px 14px;
+}
+
+.idea strong {
+  color: var(--accent);
+}
+
+.transposition,
+.tagList {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.transposition svg {
+  width: 16px;
+  flex: none;
+  color: var(--accent);
+}
+
+.tagList span {
+  font-size: 12px;
+  background: var(--bg);
+  border-radius: 99px;
+  padding: 2px 9px;
+}
+
+.matchHistory {
+  padding-top: 28px;
+  margin: 36px auto 0;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 800px) {
+  .listLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .matchHistory > div:first-child {
+    flex-wrap: wrap;
+  }
+  .listFilters select {
+    flex: 1 1 125px;
+  }
+}

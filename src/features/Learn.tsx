@@ -1,15 +1,16 @@
 import { useState } from 'react'
-import { ChevronRight, Repeat2 } from 'lucide-react'
+import { BookOpen, GraduationCap, NotebookPen, ChevronRight, Repeat2 } from 'lucide-react'
 import { useApp, go } from './store'
 import { usePlan } from './plan'
-import { date } from '@/domain/base'
+import { date, opponent } from '@/domain/base'
 
 export default function Learn() {
-  const { profile, change } = useApp()
+  const { profile, change, games } = useApp()
   const { pool, active, recent, last, due, tasks, start, sessions } = usePlan()
   const [filter, pick] = useState(''),
     [level, setLevel] = useState(0),
     [ignored, exclude] = useState<string[]>([])
+  const [expanded, expand] = useState(false)
   const selected = tasks.filter((t) => !ignored.includes(t.id))
   const visible = pool.filter(
     (t) => (!filter || filter === t.theme) && (!level || t.difficulty === level),
@@ -22,7 +23,36 @@ export default function Learn() {
           Evolução <ChevronRight />
         </a>
       </header>
-      <div className="today">
+      <div className="shelf">
+        <a href="#repertoire">
+          <span className="tile">
+            <BookOpen />
+          </span>
+          <div>
+            Repertório<small>Aberturas e suas linhas</small>
+          </div>
+          <ChevronRight />
+        </a>
+        <a href="#library">
+          <span className="tile gold">
+            <GraduationCap />
+          </span>
+          <div>
+            Trilhas e finais<small>Conceitos e prática guiada</small>
+          </div>
+          <ChevronRight />
+        </a>
+        <a href="#studies">
+          <span className="tile">
+            <NotebookPen />
+          </span>
+          <div>
+            Meus estudos<small>Posições e anotações</small>
+          </div>
+          <ChevronRight />
+        </a>
+      </div>
+      <div className="today learn">
         <section className="stack">
           <div className="between">
             <h3>Exercícios</h3>
@@ -45,7 +75,7 @@ export default function Learn() {
             </select>
           </div>
           <div>
-            {visible.map((t) => (
+            {visible.slice(0, expanded ? undefined : 7).map((t) => (
               <a key={t.id} className="item" href={'#train/' + t.id}>
                 <span className="tile">
                   <Repeat2 />
@@ -53,7 +83,13 @@ export default function Learn() {
                 <div className="grow">
                   <b>{t.title}</b>
                   <small>
-                    {t.gameId ? 'Da sua partida' : 'Estudo'} · {t.theme} · Nível {t.difficulty}
+                    {t.gameId
+                      ? 'Contra ' +
+                        (games.filter((g) => g.id === t.gameId).map(opponent)[0] || 'adversário') +
+                        ' · posição ' +
+                        t.ply
+                      : 'Estudo'}{' '}
+                    · {t.theme} · Nível {t.difficulty}
                   </small>
                 </div>
                 <small>
@@ -63,6 +99,11 @@ export default function Learn() {
               </a>
             ))}
           </div>
+          {visible.length > 7 && (
+            <button className="plain" onClick={() => expand(!expanded)}>
+              {expanded ? 'Mostrar menos' : 'Ver todos os ' + visible.length + ' exercícios'}
+            </button>
+          )}
           {!visible.length && <p>Nenhum exercício neste filtro.</p>}
           {!pool.some((t) => t.gameId) && (
             <p>
