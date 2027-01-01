@@ -1,3 +1,4 @@
+import { assertStartingPosition } from './pgn'
 import { Chess, DEFAULT_POSITION } from 'chess.js'
 import type { Game, GameColor } from './game'
 import type { Exercise } from './training'
@@ -63,12 +64,7 @@ function positionHistory() {
 export function startingBoard(fen: string) {
   try {
     const chess = new Chess(fen.trim())
-    const side = chess.turn()
-    const king = chess
-      .board()
-      .flat()
-      .find((piece) => piece?.type === 'k' && piece.color !== side)
-    if (!king || chess.isAttacked(king.square, side)) throw new Error()
+    assertStartingPosition(chess, fen)
     return chess
   } catch {
     throw new Error('Informe um FEN com uma posição inicial legal.')
@@ -264,6 +260,7 @@ export function importRepertoirePgn(
   const headers = new Map(
     Object.entries(board.getHeaders()).map(([key, value]) => [key.toLowerCase(), value]),
   )
+  if (headers.has('fen')) startingBoard(headers.get('fen')!)
   const variant = headers.get('variant')?.trim().toLowerCase()
   if (variant && !['standard', 'chess', 'normal', 'from position'].includes(variant)) {
     throw new Error('Use um estudo com regras de xadrez padrão.')

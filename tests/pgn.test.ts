@@ -78,3 +78,11 @@ test("deduplica o mesmo documento sem unir partidas com jogadores diferentes", (
   assert.deepEqual(parsed.errors.map(({ index, code }) => [index, code]), [[3, "unfinished"]]);
   assert.equal(parsePgnBatch("x".repeat(MAX_PGN_BYTES + 1)).errors[0].code, "too_large");
 });
+
+test("rejeita direitos de roque e en passant sem as peças de origem", () => {
+  const pgn = (fen: string, move: string) => '[FEN "' + fen + '"]\n\n1. ' + move + ' 1-0';
+  assert.throws(() => parsePgn(pgn("4k3/pppppppp/8/8/8/8/PPPPPPPP/4K3 w K - 0 1", "O-O")), /roque/);
+  assert.throws(() => parsePgn(pgn("7k/8/8/4P3/8/8/8/K7 w - d6 0 1", "exd6")), /en passant/);
+  assert.throws(() => parsePgn(pgn("7k/3p4/8/3pP3/8/8/8/K7 w - d6 0 1", "exd6")), /en passant/);
+  assert.equal(parsePgn(pgn("7k/8/8/3pP3/8/8/8/K7 w - d6 0 1", "exd6")).moves[0].uci, "e5d6");
+});

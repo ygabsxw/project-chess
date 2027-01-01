@@ -70,24 +70,37 @@ export class Engine {
     history: string[],
     budget: { ms: number; pv: number },
     restrict?: string,
-  ) {
+    retry = true,
+  ): Promise<Line[]> {
     const side = (history.length % 2 === 0) === (initial.split(' ')[1] === 'w') ? 'w' : 'b'
     this.send('setoption name MultiPV value ' + (restrict ? 1 : budget.pv))
     this.send('position fen ' + initial + (history.length ? ' moves ' + history.join(' ') : ''))
     const lines = new Map<number, Line>()
+    const byMove = new Map<string, Line>()
     let best = ''
     await this.wait('go movetime ' + budget.ms + (restrict ? ' searchmoves ' + restrict : ''), (s) => {
       const info = parseInfo(s, side)
-      if (info) lines.set(info.index, info.line)
+      if (info) {
+        lines.set(info.index, info.line)
+        byMove.set(info.line.pv[0], info.line)
+      }
       if (!s.startsWith('bestmove ')) return false
       best = s.split(' ')[1]
       return true
     })
     const ordered = Array.from(lines.values())
-    const chosen = ordered.find((l) => l.pv[0] === best)
-    if (!chosen || (restrict && restrict !== best))
+    // A partial last iteration can reorder MultiPV before the final bestmove.
+    const chosen = byMove.get(best)
+    if (!chosen || (restrict && restrict !== best)) {
+      if (retry && !this.closed) return this.search(initial, history, budget, restrict, false)
       throw Error('O motor não confirmou uma variante. Tente retomar com mais tempo.')
-    return [chosen, ...ordered.filter((l) => l.pv[0] !== best && l.depth >= chosen.depth - 1)]
+    }
+    const alternatives = [...new Set(ordered.map((l) => l.pv[0]))]
+      .filter((move) => move !== best)
+      .map((move) => byMove.get(move)!)
+      .filter((line) => line.depth >= chosen.depth - 1)
+      .slice(0, budget.pv - 1)
+    return [chosen, ...alternatives]
   }
   async compare(game: Game, ply: number, preset: Preset, alternative?: string) {
     const history = game.moves.slice(0, ply - 1).map((m) => m.uci)

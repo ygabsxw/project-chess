@@ -6,7 +6,7 @@ import { engineVersion } from "../src/domain/engine";
 import type { Game } from "../src/domain/game";
 import { decide, METRIC_VERSION, sanLine, type Decision, type Line, type Score } from "../src/domain/review";
 import type { Report } from "../src/domain/runs";
-import { acceptable, candidates, schedule, SCHEDULE_VERSION, type Attempt } from "../src/domain/training";
+import { acceptable, candidates, scheduledPositions, schedule, SCHEDULE_VERSION, type Attempt } from "../src/domain/training";
 
 function line(score: Score, pv: string[], depth = 10): Line {
   return { score, pv, depth, nodes: 12000 };
@@ -164,4 +164,15 @@ test("facilidade acelera, dificuldade conserva e erro ou ajuda reinicia a sequê
   assert.equal(hard.due, "2027-01-06T12:00:00.000Z");
   assert.equal(schedule({ ...previous, version: "previous" }, true, false, revisit).streak, 1);
   assert.throws(() => schedule(undefined, true, false, "unknown"), /Data da tentativa inválida/);
+});
+
+test("a nova análise preserva exercícios praticados, sem duplicar nem recuperar a cor errada", () => {
+  const game = fixture("saved");
+  const current = candidates([game], [reviewed(game, { 1: errorAtOpening(game) })]);
+  const practiced = [{ exercise: current[0].id }];
+  const updated = candidates([game], [reviewed(game)]);
+  assert.deepEqual(scheduledPositions([game], updated, current, practiced), current);
+  assert.deepEqual(scheduledPositions([game], current, current, practiced), current);
+  assert.deepEqual(scheduledPositions([{ ...game, color: "b" }], updated, current, practiced), []);
+  assert.deepEqual(scheduledPositions([game], updated, current, []), []);
 });

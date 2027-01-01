@@ -1,4 +1,4 @@
-import { Chess, DEFAULT_POSITION, type Color } from "chess.js";
+import { Chess, DEFAULT_POSITION, type Color, type Square } from "chess.js";
 import type { Game, GameColor, GameMove, GameResult } from "./game";
 
 export const MAX_PGN_BYTES = 768 * 1024;
@@ -150,9 +150,31 @@ function checkResult(board: Chess, result: GameResult) {
   }
 }
 
-function assertStartingPosition(board: Chess) {
+export function assertStartingPosition(board: Chess, fen = board.fen()) {
   const side: Color = board.turn();
   const opponent = side === "w" ? "b" : "w";
+  const [, , castling = "-", target = "-"] = fen.trim().split(/\s+/);
+  function has(square: string, color: Color, type: "r" | "k" | "p") {
+    const piece = board.get(square as Square);
+    return piece?.color === color && piece.type === type;
+  }
+  for (const right of castling) {
+    if (right === "-") continue;
+    const color = right === right.toUpperCase() ? "w" : "b";
+    const rank = color === "w" ? "1" : "8";
+    const file = right.toLowerCase() === "k" ? "h" : "a";
+    if (!has("e" + rank, color, "k") || !has(file + rank, color, "r")) {
+      throw new PgnError("invalid", "O direito de roque não corresponde às peças no tabuleiro.");
+    }
+  }
+  if (target !== "-") {
+    const file = target[0];
+    const source = file + (side === "w" ? "7" : "2");
+    const pawn = file + (side === "w" ? "5" : "4");
+    if (board.get(target as Square) || board.get(source as Square) || !has(pawn, opponent, "p")) {
+      throw new PgnError("invalid", "O en passant não corresponde a um avanço duplo de peão.");
+    }
+  }
   const king = board.board().flat().find((piece) => piece?.type === "k" && piece.color === opponent);
   if (!king || board.isAttacked(king.square, side)) {
     throw new PgnError("invalid", "A posição inicial contém um rei ilegalmente em xeque.");
@@ -185,7 +207,7 @@ export function parsePgn(pgn: string, color: GameColor = "w"): Game {
   } catch {
     throw new PgnError("invalid", "O FEN da posição inicial é inválido.");
   }
-  assertStartingPosition(board);
+  assertStartingPosition(board, headers.get("fen"));
   const initialFen = board.fen();
   const replay: GameMove[] = moves.map(({ san, clockMs }, index) => {
     if (board.isCheckmate() || board.isStalemate() || board.isInsufficientMaterial()) {

@@ -213,3 +213,20 @@ export function candidates(games: Game[], reports: Report[]): Exercise[] {
     .sort((a, b) => b.loss - a.loss || b.at.localeCompare(a.at) || a.exercise.id.localeCompare(b.exercise.id))
     .map(({ exercise }) => exercise);
 }
+
+// Practiced positions keep their schedule even after a new run changes the shortlist.
+export function scheduledPositions(games: Game[], current: Exercise[], saved: Exercise[], attempts: Pick<Attempt, "exercise">[]) {
+  const practiced = new Set(attempts.map(a => a.exercise));
+  const tasks = new Map(current.map(task => [task.id, task]));
+  const sources = new Map(games.map(g => [g.id, g]));
+  for (const task of saved) {
+    if (!task.gameId || !task.ply || tasks.has(task.id) || !practiced.has(task.id)) continue;
+    const game = sources.get(task.gameId);
+    if (!game || !game.moves[task.ply - 1]) continue;
+    const fen = task.ply === 1 ? game.initialFen : game.moves[task.ply - 2]?.fen;
+    if (!fen || task.fen !== fen || fen.split(" ")[1] !== game.color || exerciseId(positionKey(fen)) !== task.id) continue;
+    if (!task.lines?.length || task.lines[0]?.[0] !== task.solution || !task.lines.every(line => sanLine(fen, line).length)) continue;
+    tasks.set(task.id, task);
+  }
+  return [...tasks.values()];
+}

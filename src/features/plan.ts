@@ -3,7 +3,7 @@ import { repertoireTasks, type RepertoireLine } from '@/domain/repertoire'
 import { plan } from '@/domain/planner'
 import { studyTasks, type Study } from '@/domain/study'
 import { basic } from '@/domain/base'
-import { candidates, type Attempt, type Exercise } from '@/domain/training'
+import { candidates, scheduledPositions, type Attempt, type Exercise } from '@/domain/training'
 import { useApp, go } from './store'
 
 export type Session = {
@@ -29,7 +29,12 @@ export function usePlan() {
   const recent = list<Attempt>('attempts').sort((a, b) => b.at.localeCompare(a.at))
   const sessions = list<Session>('sessions').sort((a, b) => b.started.localeCompare(a.started))
   const active = sessions.find((s) => !s.ended)
-  const personal = candidates(games, analysis.all)
+  const personal = scheduledPositions(
+    games,
+    candidates(games, analysis.all),
+    list<Exercise>('exercises'),
+    recent,
+  )
   const pool = [
     ...personal,
     ...repertoireTasks(list<RepertoireLine>('lines')),

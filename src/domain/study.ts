@@ -1,3 +1,4 @@
+import { assertStartingPosition } from './pgn'
 import { Chess } from 'chess.js'
 import type { Exercise } from './training'
 export type Study = {
@@ -10,18 +11,15 @@ export type Study = {
 }
 export function readStudy(input: string) {
   const chess = new Chess()
-  if (input.trim().split(/\s+/)[0]?.split('/').length === 8) chess.load(input.trim())
-  else chess.loadPgn(input.trim(), { strict: true })
+  if (input.trim().split(/\s+/)[0]?.split('/').length === 8) {
+    chess.load(input.trim())
+    assertStartingPosition(chess, input)
+  } else chess.loadPgn(input.trim(), { strict: true })
   const moves = chess.history({ verbose: true })
   if (moves.length > 160) throw Error('Escolha uma linha de até 160 meios-lances.')
   const fen = moves[0]?.before || chess.fen()
   const root = new Chess(fen)
-  const other = root.turn() === 'w' ? 'b' : 'w'
-  const king = root
-    .board()
-    .flat()
-    .find((p) => p?.color === other && p.type === 'k')
-  if (!king || root.isAttacked(king.square, root.turn())) throw new Error('Posição ilegal.')
+  assertStartingPosition(root, chess.getHeaders().FEN || fen)
   return { fen, moves: moves.map((m) => m.lan) }
 }
 export function studyPgn(study: Study) {
