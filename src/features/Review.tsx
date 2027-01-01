@@ -1,6 +1,9 @@
 import { useState, useEffect, useRef } from 'react'
 import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Repeat2 } from 'lucide-react'
 import { Chess } from 'chess.js'
+import { useApp } from './store'
+import { type Decision, expectation, sanLine } from '@/domain/review'
+import Insights, { Chart } from './Insights'
 import { Notes } from './Games'
 import Board from '@/components/Board'
 import type { Game } from '@/domain/game'
@@ -9,19 +12,28 @@ export default function Review({ game: g, start }: { game: Game; start: number }
   const [ply, select] = useState(Math.max(0, Math.min(start || 0, g.moves.length))),
     [flip, rotate] = useState(g.color === 'b'),
     [variation, explore] = useState<string[]>([])
+  const { analysis } = useApp()
+  const [selected, choose] = useState(''),
+    [guided, guide] = useState<Decision>(),
+    [attempt, answer] = useState('')
+  const run = analysis.all.find((r) => r.gameId === g.id && (!selected || r.id === selected))
+  const score = ply ? run?.decisions[ply - 1]?.played.score : run?.decisions[0]?.best.score
   const move = g.moves[ply - 1],
     fen = move?.fen || g.initialFen
-  const movesPanel=useRef<HTMLDivElement>(null)
-  useEffect(()=>{
-   const panel=movesPanel.current
-   if(!panel)return
-   const current=panel.querySelector<HTMLElement>('[aria-current=true]')
-   if(current){
-    const dy=current.getBoundingClientRect().top-panel.getBoundingClientRect().top
-    if(dy<0||dy+current.offsetHeight>panel.clientHeight)panel.scrollTop+=dy-panel.clientHeight/2
-   }else panel.scrollTop=0
-  },[ply])
+  const movesPanel = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const panel = movesPanel.current
+    if (!panel) return
+    const current = panel.querySelector<HTMLElement>('[aria-current=true]')
+    if (current) {
+      const dy = current.getBoundingClientRect().top - panel.getBoundingClientRect().top
+      if (dy < 0 || dy + current.offsetHeight > panel.clientHeight)
+        panel.scrollTop += dy - panel.clientHeight / 2
+    } else panel.scrollTop = 0
+  }, [ply])
   function seek(i: number) {
+    guide(undefined)
+    answer('')
     select(Math.max(0, Math.min(i, g.moves.length)))
     explore([])
   }
@@ -61,12 +73,23 @@ export default function Review({ game: g, start }: { game: Game; start: number }
       <div className="workspace">
         <section>
           {player(!flip)}
-          <Board
-            fen={board.fen()}
-            flipped={flip}
-            lastMove={variation.at(-1) || move?.uci}
-            onMove={(uci) => explore([...variation, uci])}
-          />
+          <div className="boardFrame">
+            {score && !guided && !variation.length && (
+              <div className="eval" style={{ flexDirection: flip ? 'column' : 'column-reverse' }}>
+                <div style={{ height: expectation(score, 'w') * 100 + '%' }} />
+              </div>
+            )}
+            <Board
+              fen={board.fen()}
+              flipped={flip}
+              lastMove={variation.at(-1) || move?.uci}
+              arrow={guided && attempt ? guided.best.pv[0] : undefined}
+              onMove={(uci) => {
+                if (guided) answer(uci)
+                else explore([...variation, uci])
+              }}
+            />
+          </div>
           {player(flip)}
           <div className="controls">
             {(
@@ -90,12 +113,33 @@ export default function Review({ game: g, start }: { game: Game; start: number }
               <Repeat2 />
             </button>
           </div>
+          {run?.decisions.length && !guided && !variation.length ? (
+            <Chart run={run} ply={ply} seek={seek} />
+          ) : null}
         </section>
         <aside>
           <span className="label">
             {g.id === 'example' ? 'Exemplo didático' : sources[g.provider]} · {g.result}
           </span>
           <h2>{g.opening || 'Revisão da partida'}</h2>
+          {guided && (
+            <div className="stack">
+              <h4>Como você jogaria de {guided.side === 'w' ? 'brancas' : 'pretas'}?</h4>
+              {attempt && (
+                <>
+                  <b>
+                    {attempt === guided.best.pv[0]
+                      ? 'Você encontrou a primeira escolha do motor.'
+                      : 'Você tentou ' + sanLine(fen, [attempt])[0] + '. Compare com a seta.'}
+                  </b>
+                  <p>{guided.explanation}</p>
+                </>
+              )}
+              <button className="outline" onClick={() => seek(guided.ply)}>
+                {attempt ? 'Ver comparação' : 'Revelar resposta'}
+              </button>
+            </div>
+          )}
           {variation.length > 0 && (
             <div className="notice">
               Exploração · {line.join(' ')}{' '}
@@ -110,20 +154,47 @@ export default function Review({ game: g, start }: { game: Game; start: number }
               protege no início.
             </p>
           )}
-          <h4>Lances</h4>
-          <div ref={movesPanel} className="moves">
-            {g.moves.map((m, i) => {
-              const [, turn, , , , full] = (g.moves[i - 1]?.fen || g.initialFen).split(' ')
-              return (
-                <button key={i} aria-current={ply === i + 1} onClick={() => seek(i + 1)}>
-                  {turn === 'w' ? full + '. ' : !i ? full + '… ' : ''}
-                  {m.san}
-                </button>
-              )
-            })}
-          </div>
-          <p>Mova uma peça para explorar uma variante. Use ← e → para percorrer a partida.</p>
-          {g.id !== 'example' && <Notes game={g} />}
+          {variation.length > 0 && (
+            <button className="outline" onClick={() => explore(variation.slice(0, -1))}>
+              Desfazer lance
+            </button>
+          )}
+          {!guided && !variation.length && g.id !== 'example' && (
+            <Insights
+              game={g}
+              run={run}
+              choose={choose}
+              ply={ply}
+              seek={seek}
+              variant={(i, v) => {
+                seek(i)
+                explore(v)
+              }}
+              guide={(d) => {
+                seek(d.ply - 1)
+                rotate(d.side === 'b')
+                guide(d)
+              }}
+            />
+          )}
+          {!guided && (
+            <>
+              <h4>Lances</h4>
+              <div ref={movesPanel} className="moves">
+                {g.moves.map((m, i) => {
+                  const [, turn, , , , full] = (g.moves[i - 1]?.fen || g.initialFen).split(' ')
+                  return (
+                    <button key={i} aria-current={ply === i + 1} onClick={() => seek(i + 1)}>
+                      {turn === 'w' ? full + '. ' : !i ? full + '… ' : ''}
+                      {m.san}
+                    </button>
+                  )
+                })}
+              </div>
+              <p>Mova uma peça para explorar uma variante. Use ← e → para percorrer a partida.</p>
+              {g.id !== 'example' && <Notes game={g} />}
+            </>
+          )}
         </aside>
       </div>
     </>

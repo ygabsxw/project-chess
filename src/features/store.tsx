@@ -1,5 +1,6 @@
 'use client'
 import { useState, useRef, useEffect, createContext, useContext } from 'react'
+import { useAnalysis } from './analysis'
 import type { Game } from '@/domain/game'
 import { defaults, type Profile } from '@/domain/base'
 type User = { id: string; email: string | null; guest: boolean; conversionPending?: boolean }
@@ -85,6 +86,7 @@ export function useWorkspace() {
     return save('profiles', { ...profile, ...p })
   }
   return {
+    analysis: useAnalysis(records, write, report),
     user,
     records,
     list,

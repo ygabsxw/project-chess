@@ -104,6 +104,7 @@ export default function Page() {
           </div>
         </div>
         <main className="wrap">
+        {app.analysis.current&&app.analysis.current!==app.route[1]&&<div className="between notice"><a className="more" href={'#review/'+app.analysis.current}>Análise em andamento · Abrir</a><button className="plain" onClick={app.analysis.stop}>Pausar</button></div>}
           {error && (
             <div className="notice" role="alert">
               {error}{' '}

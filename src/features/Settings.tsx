@@ -1,3 +1,4 @@
+import {Presets} from './analysis'
 import { useState } from 'react'
 import { api, useApp, go } from './store'
 import { download } from '@/domain/base'
@@ -56,12 +57,14 @@ export default function Settings() {
             </select>
           </label>
           <label>
+            Análise padrão<Presets value={profile.preset||"Rápida"} onChange={preset=>change({preset})}/></label><label>
             Aparência
             <select value={+profile.dark} onChange={(e) => change({ dark: !!+e.target.value })}>
               <option value="0">Clara</option>
               <option value="1">Escura</option>
             </select>
           </label>
+          <small>Stockfish.js 19 Lite · <a className="more" href="/engine/GPL.txt">GPLv3</a> · <a className="more" href="https://github.com/nmrugg/stockfish.js/tree/6ab3d63f7fe06d609b113f1caff2eac039542843">Código-fonte</a></small>
           <button
             className="outline"
             onClick={() => download('meus-estudos.json', JSON.stringify(records))}

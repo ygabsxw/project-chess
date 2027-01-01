@@ -5,7 +5,7 @@ create table public.chess_records (
   user_id uuid not null references auth.users(id) on delete cascade,
   collection text collate "C" not null check (collection in (
     'games', 'profiles', 'accounts', 'runs', 'attempts', 'lines', 'sessions',
-    'threads', 'goals', 'studies', 'syncs', 'exercises', 'repertoires'
+    'threads', 'goals', 'studies', 'syncs', 'exercises', 'repertoires', 'positions'
   )),
   id text collate "C" not null check (id ~ '^[a-zA-Z0-9_.:-]{1,200}$'),
   data jsonb not null check (octet_length(data::text) <= 1048576),

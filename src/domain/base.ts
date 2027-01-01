@@ -6,6 +6,7 @@ export type Profile = {
   dark: boolean
   level: string
   weekly: number
+  preset?:import("./engine").Preset
   focus: string
 }
 export const defaults: Profile = {

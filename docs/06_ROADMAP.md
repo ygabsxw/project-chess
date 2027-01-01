@@ -14,9 +14,9 @@ Aceite: dev server e build executam, usuário entra em shell navegável, acesso 
 Aceite: importar uma partida terminada de cada plataforma com nomes fornecidos em configuração/teste manual, executar sync duas vezes sem duplicação, replay consistente; não inventar dados se acesso falhar.
  
 ## Fase 2 — Revisão com motor
-- [ ] Adapter UCI Worker/WASM, budgets e escopo do MVP, logs de licença, progresso/cancelamento, persistência de resultados versionados.
-- [ ] Comparar alternativas e jogo real, normalizar perspectiva branco/preto, métricas próprias e seleção de momentos críticos; graph, eval, SAN, variantes e explorações.
-- [ ] Review guiado, explicações factuais sem LLM, precisão própria claramente definida.
+- [x] Adapter UCI Worker/WASM, budgets e escopo do MVP, logs de licença, progresso/cancelamento, persistência de resultados versionados.
+- [x] Comparar alternativas e jogo real, normalizar perspectiva branco/preto, métricas próprias e seleção de momentos críticos; graph, eval, SAN, variantes e explorações.
+- [x] Review guiado, explicações factuais sem LLM, precisão própria claramente definida.
 Aceite: uma partida real analisada, engine legal e UI responsiva; testar sinais/mate e casos PGN; cancelar/retomar sem perda; não copiar classificação proprietária.
  
 ## Fase 3 — Evolução e insights
@@ -60,3 +60,4 @@ Começar com fases 0–1 e validar fluxo real; depois 2 (núcleo), 3–5 e final
 - Registrar aqui mudanças justificadas: data, decisão, motivo, consequência, status.
 - F0 · phase/foundation · 8b5f6b3 e seguintes. Next 16, CSS, SQLite local e Supabase opcional (docs/storage.md). Lint, tipos, build, 5 testes e Chrome 360/1366 passaram. Auth remota depende de configuração. Próxima entrega é a importação.
 - F1 · phase/import · 710374a e seguintes. Chrome validou PGN encerrado, rejeição de ativo, replay, notas e duas sincronizações reais por plataforma, com 31 jogos Chess.com em duas páginas e 16 Lichess sem duplicação. Próxima entrega é a análise local.
+- F2 · phase/analysis. Worker Stockfish 19 Lite, expectativa v1, checkpoints atômicos e reanálise. Chrome local analisou PGN real de 27 meios-lances com pausa, reload, retomada e revisão guiada em 3,9 s na primeira medição. 26 testes passaram. Segue evolução por amostra.

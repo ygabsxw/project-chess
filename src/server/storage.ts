@@ -11,7 +11,7 @@ const maxReadBytes = 4 * 1024 * 1024;
 
 export const collectionName = z.enum([
   "games", "profiles", "accounts", "runs", "attempts", "lines", "sessions", "threads", "goals", "studies", "syncs",
-  "exercises", "repertoires",
+  "exercises", "repertoires", "positions",
 ]);
 export const recordId = z.string().min(1).max(200).regex(/^[a-zA-Z0-9_.:-]+$/);
 export const recordReference = z.strictObject({ collection: collectionName, id: recordId });
