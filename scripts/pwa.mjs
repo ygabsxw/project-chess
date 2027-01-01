@@ -3,7 +3,7 @@ import sharp from 'sharp'
 import { createHash } from 'node:crypto'
 import { copyFileSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs'
 mkdirSync('public/offline', { recursive: true })
-const sounds = ['move.mp3', 'capture.mp3']
+const sounds = ['move.mp3', 'capture.mp3', 'check.mp3', 'promotion.mp3']
 for (const sound of sounds) copyFileSync('src/components/audio/' + sound, 'public/offline/' + sound)
 for (const size of [180, 192, 512])
   await sharp('public/logo.svg', { density: 1024 })

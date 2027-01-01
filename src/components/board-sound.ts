@@ -1,35 +1,11 @@
-const soundPreference = 'project-chess-move-sound'
-type Sound = 'move' | 'capture'
+const sounds = ['move', 'capture', 'check', 'promotion'] as const
+type Sound = (typeof sounds)[number]
 type Clip = { buffer: AudioBuffer; offset: number }
 const recordings: Partial<Record<Sound, Promise<ArrayBuffer>>> = {}
 const clips: Partial<Record<Sound, Promise<Clip>>> = {}
 let context: AudioContext | undefined
 let playing: AudioBufferSourceNode | undefined
 let latestRequest = 0
-let sessionPreference = true
-
-export function moveSoundEnabled() {
-  try {
-    return localStorage.getItem(soundPreference) !== 'off'
-  } catch {
-    return sessionPreference
-  }
-}
-
-export function setMoveSound(enabled: boolean) {
-  sessionPreference = enabled
-  if (!enabled) {
-    latestRequest++
-    playing?.stop()
-    playing = undefined
-  }
-  try {
-    localStorage.setItem(soundPreference, enabled ? 'on' : 'off')
-  } catch {
-    // Storage may be unavailable in private or restricted browsing contexts.
-  }
-}
-
 function loadRecording(sound: Sound) {
   recordings[sound] ??= fetch('/offline/' + sound + '.mp3')
     .then((response) => {
@@ -44,9 +20,7 @@ function loadRecording(sound: Sound) {
 }
 
 export function preloadMoveSound() {
-  if (moveSoundEnabled()) {
-    void Promise.all([loadRecording('move'), loadRecording('capture')]).catch(() => {})
-  }
+  void Promise.all(sounds.map(loadRecording)).catch(() => {})
 }
 
 function findSoundStart(buffer: AudioBuffer) {
@@ -64,9 +38,10 @@ function findSoundStart(buffer: AudioBuffer) {
   return first < buffer.length ? Math.max(0, first / buffer.sampleRate - 0.008) : 0
 }
 
-export async function playMoveSound(capture = false) {
-  if (!moveSoundEnabled()) return
-  const sound: Sound = capture ? 'capture' : 'move'
+export async function playMoveSound(san: string) {
+  const sound: Sound = san.includes('=') ? 'promotion'
+    : /[+#]$/.test(san) ? 'check'
+      : san.includes('x') ? 'capture' : 'move'
   const request = ++latestRequest
   try {
     const audio = context ??= new AudioContext()
@@ -79,7 +54,7 @@ export async function playMoveSound(capture = false) {
         throw error
       })
     const [{ buffer, offset }] = await Promise.all([clips[sound], ready])
-    if (request !== latestRequest || !moveSoundEnabled()) return
+    if (request !== latestRequest) return
     playing?.stop()
     const source = audio.createBufferSource()
     source.buffer = buffer

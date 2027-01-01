@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
-import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Repeat2, Target, Volume2, VolumeX } from 'lucide-react'
+import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Repeat2, Target } from 'lucide-react'
 import { Chess } from 'chess.js'
 import { useApp } from './store'
 import { type Decision, decidePosition, expectation, formatScore, sanLine } from '@/domain/review'
@@ -7,7 +7,7 @@ import { presets } from '@/domain/engine'
 import Insights, { Chart } from './Insights'
 import { Notes } from './Games'
 import Board from '@/components/Board'
-import { moveSoundEnabled, playMoveSound, setMoveSound } from '@/components/board-sound'
+import { playMoveSound } from '@/components/board-sound'
 import MoveBadge from '@/components/MoveBadge'
 import type { Game } from '@/domain/game'
 import { sources } from '@/domain/base'
@@ -16,8 +16,7 @@ export default function Review({ game: g, start }: { game: Game; start: number }
   const [ply, select] = useState(Math.max(0, Math.min(start || 0, g.moves.length))),
     [flip, rotate] = useState(g.color === 'b'),
     [variation, explore] = useState<string[]>([]),
-    [returnPly, resumeAt] = useState<number>(),
-    [sound, changeSound] = useState(moveSoundEnabled)
+    [returnPly, resumeAt] = useState<number>()
   const { analysis, route } = useApp()
   const [selected, choose] = useState(route[3] || ''),
     [guided, guide] = useState<Decision>(),
@@ -70,8 +69,8 @@ export default function Review({ game: g, start }: { game: Game; start: number }
   const balance = positionEnd === 'Xeque-mate' ? Number(board.turn() === 'b')
     : positionEnd === 'Empate' ? 0.5 : score ? expectation(score, 'w') : undefined
   const boardPanel = useRef<HTMLElement>(null)
-  function reveal(i: number) {
-    seek(i)
+  function reveal(i: number, playAudio = true) {
+    seek(i, playAudio)
     if (window.matchMedia('(max-width: 880px)').matches) {
       boardPanel.current?.focus({ preventScroll: true })
       boardPanel.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
@@ -88,18 +87,23 @@ export default function Review({ game: g, start }: { game: Game; start: number }
         panel.scrollTop += dy - panel.clientHeight / 2
     } else panel.scrollTop = 0
   }, [ply])
-  function seek(i: number) {
+  function seek(i: number, playAudio = false) {
+    const next = Math.max(0, Math.min(i, g.moves.length))
+    const recorded = g.moves[next - 1]
+    if (playAudio && recorded && (next !== boardPly || inVariation)) void playMoveSound(recorded.san)
     guide(undefined)
     answer('')
     giveHint(false)
     showSolution(false)
     toggleBest(false)
-    select(Math.max(0, Math.min(i, g.moves.length)))
+    select(next)
     explore([])
     resumeAt(undefined)
   }
   function startVariation(position: number, moves: string[]) {
-    reveal(position)
+    const san = sanLine(g.moves[position - 1]?.fen ?? g.initialFen, moves).at(-1)
+    if (san) void playMoveSound(san)
+    reveal(position, false)
     resumeAt(ply)
     explore(moves)
   }
@@ -126,16 +130,11 @@ export default function Review({ game: g, start }: { game: Game; start: number }
       explore(variation.slice(0, -1))
     }
   }
-  function stepForward() {
-    const upcoming = g.moves[boardPly]
-    if (upcoming) void playMoveSound(upcoming.san.includes('x'))
-    seek(boardPly + 1)
-  }
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.defaultPrevented || (e.target as HTMLElement).closest('input, textarea, select')) return
-      if (e.key === 'ArrowRight') stepForward()
-      if (e.key === 'ArrowLeft') seek(boardPly - 1)
+      if (e.key === 'ArrowRight') seek(boardPly + 1, true)
+      if (e.key === 'ArrowLeft') seek(boardPly - 1, true)
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
@@ -203,25 +202,13 @@ export default function Review({ game: g, start }: { game: Game; start: number }
                 key={label}
                 aria-label={label}
                 disabled={to === boardPly || to < 0 || to > g.moves.length}
-                onClick={label === 'Próximo' ? stepForward : () => seek(to)}
+                onClick={() => seek(to, true)}
               >
                 <Icon />
               </button>
             ))}
             <button aria-label="Girar tabuleiro" onClick={() => rotate(!flip)}>
               <Repeat2 />
-            </button>
-            <button
-              title={sound ? 'Silenciar som' : 'Ativar som'}
-              aria-label={sound ? 'Silenciar som' : 'Ativar som'}
-              onClick={() => {
-                const enabled = !sound
-                setMoveSound(enabled)
-                changeSound(enabled)
-                if (enabled) void playMoveSound()
-              }}
-            >
-              {sound ? <Volume2 /> : <VolumeX />}
             </button>
           </div>
           {!guided && (
@@ -254,7 +241,7 @@ export default function Review({ game: g, start }: { game: Game; start: number }
             </div>
           )}
           {run?.decisions.length && !guided ? (
-            <Chart run={run} ply={ply} seek={seek} variation={inVariation} />
+            <Chart run={run} ply={ply} seek={(i) => seek(i, true)} variation={inVariation} />
           ) : null}
         </section>
         <aside>
@@ -335,7 +322,7 @@ export default function Review({ game: g, start }: { game: Game; start: number }
               seek={reveal}
               variant={startVariation}
               guide={(d) => {
-                reveal(d.ply - 1)
+                reveal(d.ply - 1, false)
                 rotate(d.side === 'b')
                 guide(d)
               }}

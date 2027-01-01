@@ -5,6 +5,7 @@ import { signInForTest } from './session.mjs'
 const browser = await chromium.launch({ channel: 'chrome' })
 const p = await browser.newPage({ viewport: { width: 1280, height: 880 } })
 await p.addInitScript(() => {
+  localStorage.setItem('project-chess-move-sound', 'off')
   window.replaySounds = 0
   const start = AudioBufferSourceNode.prototype.start
   AudioBufferSourceNode.prototype.start = function (...args) {
@@ -109,17 +110,20 @@ try {
   await p.waitForFunction(() => window.replaySounds === 1)
   await p.keyboard.press('ArrowRight')
   await p.waitForFunction(() => window.replaySounds === 2)
-  await button('Fim').click()
+  const endSoundCount = game.moves.length > 2 ? 3 : 2
+  if (game.moves.length > 2) {
+    await button('Fim').click()
+    await p.waitForFunction((count) => window.replaySounds === count, endSoundCount)
+  }
   await p.keyboard.press('ArrowRight')
-  assert.equal(await p.evaluate(() => window.replaySounds), 2)
-
-  const reviewHash = new URL(p.url()).hash.slice(1)
-  await visit('settings')
-  await p.getByLabel('Som ao mover peças neste navegador').uncheck()
-  await visit(reviewHash)
-  await button('Próximo').click()
-  assert.equal(await p.evaluate(() => window.replaySounds), 2)
-  console.log('Som no avanço da revisão, atalho e opção de silenciar OK')
+  assert.equal(await p.evaluate(() => window.replaySounds), endSoundCount)
+  await button('Início').click()
+  await p.locator('aside .moves').last().getByRole('button').first().click()
+  await p.waitForFunction((count) => window.replaySounds === count, endSoundCount + 1)
+  await p.locator('.plot button').nth(2).click()
+  await p.waitForFunction((count) => window.replaySounds === count, endSoundCount + 2)
+  assert.equal(await button('Ativar som').count() + await button('Silenciar som').count(), 0)
+  console.log('Som na revisão pelo botão, teclado, lista e gráfico, mesmo com o mudo antigo salvo')
 
   const critical = items
     .filter((d) => d.side === game.color && d.reliable && d.loss > 0.15)
