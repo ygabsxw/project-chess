@@ -69,7 +69,7 @@ export function useAnalysis(
         const { lines, played } = await engine.compare(g, ply, deepPly ? 'Profunda' : preset)
         if (active.current !== engine) return
         const d = decide(g, ply, lines, played)
-        decisions[ply - 1] = { ...d, ...(deepPly ? { deep: true } : {}) }
+        decisions[ply - 1] = deepPly ? { ...decisions[ply - 1], deeper: d } : d
         const offset = Math.floor((ply - 1) / chunkSize) * chunkSize
         const chunk: Chunk = {
           id: job.id + '.' + offset,
@@ -77,7 +77,7 @@ export function useAnalysis(
           offset,
           items: decisions.slice(offset, offset + chunkSize),
         }
-        job.at = new Date().toISOString()
+        job.at = deepPly && prior ? prior.at : new Date().toISOString()
         job.progress = decisions.length
         job.status = decisions.length === g.moves.length ? 'completed' : 'partial'
         await write([row('positions', chunk), row('runs', { ...job })])

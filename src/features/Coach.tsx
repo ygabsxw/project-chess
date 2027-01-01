@@ -18,7 +18,7 @@ export default function Coach() {
     list,
     save,
     write,
-    route: [, gameId, position],
+    route: [, gameId, position, runId, mode],
   } = useApp()
   const [consent, allow] = useState(false),
     [model, configure] = useState<string>(),
@@ -33,39 +33,46 @@ export default function Coach() {
       .catch(() => {})
   }, [])
   const available = games.filter((g) => complete(g, analysis.all)?.decisions.some((d) => d.reliable))
-  const game = available.find((g) => g.id === gameId) || available[0]
-  const run = game && complete(game, analysis.all)
-  if (!run)
+  const game = gameId ? games.find((g) => g.id === gameId) : available[0]
+  const run = game && complete(game, runId ? analysis.all.filter((r) => r.id === runId) : analysis.all)
+  const deep = mode === 'deep'
+  const decisions =
+    run?.decisions
+      .map((x) => (deep && x.ply === Number(position) ? x.deeper : x))
+      .filter((x): x is NonNullable<typeof x> => !!x?.reliable) || []
+  const d =
+    position && position !== '0'
+      ? decisions.find((x) => x.ply === Number(position))
+      : critical(decisions.filter((x) => x.side === game?.color))[0] || decisions[0]
+  if (!game || !run || !d)
     return (
       <section className="panel stack summary">
         <MessagesSquare />
         <h2>Professor</h2>
         <p>
-          Complete a análise de uma partida para conversar sobre uma posição com avaliação confiável.
+          {gameId
+            ? 'Esta análise ou posição não possui evidência confiável disponível.'
+            : 'Complete a análise de uma partida para conversar sobre uma posição com avaliação confiável.'}
         </p>
         <a href="#games" className="button">
           Escolher partida
         </a>
       </section>
     )
-  const decisions = run.decisions.filter((x) => x.reliable)
-  const d =
-    decisions.find((x) => x.ply === Number(position)) ||
-    critical(decisions.filter((x) => x.side === game.color))[0] ||
-    decisions[0]
-  const id = run.id + '.' + d.ply
+  const id = run.id + '.' + d.ply + (deep ? '.deep' : '')
   const messages = list<Thread>('threads').find((t) => t.id === id)?.messages || []
   const fen = game.moves[d.ply - 2]?.fen || game.initialFen
   const board = new Chess(fen)
   for (const m of variation) board.move(m)
   async function send(q: string) {
-    if (!q.trim() || busy || !run) return
+    if (!q.trim() || busy || !run || !d) return
     wait(true)
     warn('')
     try {
       const reply = await api<Answer>('coach', {
         owner: user?.id,
         run: run.id,
+        deep,
         ply: d.ply,
         question: q,
         level,
@@ -84,7 +91,7 @@ export default function Coach() {
     <>
       <header>
         <h1>Professor</h1>
-        <a className="more" href={'#review/' + game.id + '/' + d.ply}>
+        <a className="more" href={'#review/' + game.id + '/' + d.ply + '/' + run.id}>
           Abrir revisão <ArrowRight />
         </a>
       </header>
@@ -114,7 +121,7 @@ export default function Coach() {
             <label>
               Partida
               <select value={game.id} onChange={(e) => go('coach/' + e.target.value)}>
-                {available.map((g) => (
+                {(available.includes(game) ? available : [game, ...available]).map((g) => (
                   <option key={g.id} value={g.id}>
                     {opponent(g)} · {date(g.endedAt || g.playedOn)}
                   </option>
@@ -123,7 +130,10 @@ export default function Coach() {
             </label>
             <label>
               Decisão
-              <select value={d.ply} onChange={(e) => go('coach/' + game.id + '/' + e.target.value)}>
+              <select
+                value={d.ply}
+                onChange={(e) => go('coach/' + game.id + '/' + e.target.value + '/' + run.id)}
+              >
                 {decisions.map((x) => (
                   <option key={x.ply} value={x.ply}>
                     {x.ply} · {game.moves[x.ply - 1].san} · {x.category}
@@ -143,7 +153,8 @@ export default function Coach() {
                 <div className="stack" key={i}>
                   <b>{q}</b>
                   <small>
-                    {r.origin}{r.warning ? ' · '+r.warning : ''}
+                    {r.origin}
+                    {r.warning ? ' · ' + r.warning : ''}
                   </small>
                   <p>{r.text}</p>
                   <div className="moves">

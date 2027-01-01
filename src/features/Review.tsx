@@ -12,14 +12,22 @@ export default function Review({ game: g, start }: { game: Game; start: number }
   const [ply, select] = useState(Math.max(0, Math.min(start || 0, g.moves.length))),
     [flip, rotate] = useState(g.color === 'b'),
     [variation, explore] = useState<string[]>([])
-  const { analysis } = useApp()
-  const [selected, choose] = useState(''),
+  const { analysis, route } = useApp()
+  const [selected, choose] = useState(route[3] || ''),
     [guided, guide] = useState<Decision>(),
     [attempt, answer] = useState('')
   const run = analysis.all.find((r) => r.gameId === g.id && (!selected || r.id === selected))
   const score = ply ? run?.decisions[ply - 1]?.played.score : run?.decisions[0]?.best.score
   const move = g.moves[ply - 1],
     fen = move?.fen || g.initialFen
+  const boardPanel = useRef<HTMLElement>(null)
+  function reveal(i: number) {
+    seek(i)
+    if (window.matchMedia('(max-width: 880px)').matches) {
+      boardPanel.current?.focus({ preventScroll: true })
+      boardPanel.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
+    }
+  }
   const movesPanel = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const panel = movesPanel.current
@@ -71,7 +79,12 @@ export default function Review({ game: g, start }: { game: Game; start: number }
         <ChevronLeft /> Partidas
       </a>
       <div className="workspace">
-        <section>
+        <section
+          ref={boardPanel}
+          tabIndex={-1}
+          style={{ scrollMarginTop: 72 }}
+          aria-label="Posição em revisão"
+        >
           {player(!flip)}
           <div className="boardFrame">
             {score && !guided && !variation.length && (
@@ -165,13 +178,13 @@ export default function Review({ game: g, start }: { game: Game; start: number }
               run={run}
               choose={choose}
               ply={ply}
-              seek={seek}
+              seek={reveal}
               variant={(i, v) => {
-                seek(i)
+                reveal(i)
                 explore(v)
               }}
               guide={(d) => {
-                seek(d.ply - 1)
+                reveal(d.ply - 1)
                 rotate(d.side === 'b')
                 guide(d)
               }}
@@ -184,7 +197,7 @@ export default function Review({ game: g, start }: { game: Game; start: number }
                 {g.moves.map((m, i) => {
                   const [, turn, , , , full] = (g.moves[i - 1]?.fen || g.initialFen).split(' ')
                   return (
-                    <button key={i} aria-current={ply === i + 1} onClick={() => seek(i + 1)}>
+                    <button key={i} aria-current={ply === i + 1} onClick={() => reveal(i + 1)}>
                       {turn === 'w' ? full + '. ' : !i ? full + '… ' : ''}
                       {m.san}
                     </button>
@@ -192,7 +205,9 @@ export default function Review({ game: g, start }: { game: Game; start: number }
                 })}
               </div>
               <p>Mova uma peça para explorar uma variante. Use ← e → para percorrer a partida.</p>
-              <a className="more" href={'#studies/new/'+g.id+'/'+ply}>Salvar posição da partida como estudo</a>
+              <a className="more" href={'#studies/new/' + g.id + '/' + ply}>
+                Salvar posição da partida como estudo
+              </a>
               {g.id !== 'example' && <Notes game={g} />}
             </>
           )}

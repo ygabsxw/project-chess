@@ -12,6 +12,7 @@ import type { Game } from '@/domain/game'
 const schema = z.strictObject({
   owner: z.uuid(),
   run: recordId,
+  deep: z.boolean().optional(),
   ply: z.int().min(1).max(1000),
   question: z.string().trim().min(1).max(400),
   level: z.enum(levels),
@@ -51,7 +52,8 @@ export async function POST(request: Request) {
     if (!chunk || chunk.run !== run || game.moves.length !== r.progress || ply > r.progress) throw absent
     let decision
     try {
-      decision = evidence(game, ply, chunk.items[ply - offset - 1])
+      const base = chunk.items[ply - offset - 1]
+      decision = evidence(game, ply, body.data.deep ? base?.deeper : base)
     } catch {
       throw absent
     }

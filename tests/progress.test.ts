@@ -85,7 +85,7 @@ test("agrega decisões próprias com mesma versão, sem forçadas ou inconclusiv
   assert.equal(summaries.accuracy, 80);
   assert.equal(summaries.errorsPer100, 200 / 3);
   assert.ok(Math.abs(summaries.meanLoss! - 0.20) < 1e-12);
-  assert.deepEqual(summaries.skills.find(({ label }) => label === "Defesa")?.examples, [{ gameId: "w", ply: 3 }]);
+  assert.deepEqual(summaries.skills.find(({ label }) => label === "Defesa")?.examples, [{ gameId: "w", runId: "w-run", ply: 3 }]);
   assert.deepEqual(summaries.openings.map(({ label, count }) => ({ label, count })), [
     { label: "Mate pastor", count: 2 },
   ]);
@@ -145,7 +145,7 @@ test("pressão de tempo usa relógio anterior da mesma cor e respeita incremento
   assert.equal(time?.count, 3);
   assert.equal(time?.errors, 1);
   assert.deepEqual(time.examples, [
-    { gameId: "timed", ply: 5 }, { gameId: "increment", ply: 3 }, { gameId: "increment", ply: 5 },
+    { gameId: "timed", runId: "timed-run", ply: 5 }, { gameId: "increment", runId: "increment-run", ply: 3 }, { gameId: "increment", runId: "increment-run", ply: 5 },
   ]);
 });
 

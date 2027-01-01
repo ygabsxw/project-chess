@@ -18,14 +18,14 @@ function group(g: Game) {
     g.ratingMoment || 'unknown',
   ].join('|')
 }
-function Trend({ values }: { values: { game: Game; value: number }[] }) {
+function Trend({ values }: { values: { game: Game; value: number; runId?: string }[] }) {
   if (!values.length) return <p>Sem observações neste recorte.</p>
   if (values.length === 1) {
-    const { game, value } = values[0]
+    const { game, value, runId } = values[0]
     return (
       <div className="stack">
         <h2>{fmt(value, '')}</h2>
-        <a className="item" href={'#review/' + game.id}>
+        <a className="item" href={'#review/' + game.id + (runId ? '/0/' + runId : '')}>
           <ChartSpline />
           <span className="grow">
             Contra {opponent(game)}
@@ -64,13 +64,13 @@ function Trend({ values }: { values: { game: Game; value: number }[] }) {
             vectorEffect="non-scaling-stroke"
           />
         </svg>
-        {values.map(({ game, value }, i) => (
+        {values.map(({ game, value, runId }, i) => (
           <a
             key={game.id}
             style={{ left: points[i][0] + '%', top: points[i][1] + '%' }}
             title={date(when(game)) + ' · ' + fmt(value, '') + ' · ' + opponent(game)}
             aria-label={date(when(game)) + ' · ' + fmt(value, '') + ' · ' + opponent(game)}
-            href={'#review/' + game.id}
+            href={'#review/' + game.id + (runId ? '/0/' + runId : '')}
           />
         ))}
       </div>
@@ -108,7 +108,7 @@ function Breakdown({ items }: { items: Evidence[] }) {
               key={ex.gameId}
               className="icon"
               aria-label={'Ver exemplo de ' + e.label}
-              href={'#review/' + ex.gameId + '/' + ex.ply}
+              href={'#review/' + ex.gameId + '/' + ex.ply + '/' + ex.runId}
             >
               <ArrowUpRight />
             </a>
@@ -144,11 +144,13 @@ export default function Progress() {
   const timeline = [...filtered].filter((g) => when(g)).sort((a, b) => when(a).localeCompare(when(b)))
   const values = timeline.flatMap((game) => {
     let value: number | null | undefined = game.rated === false ? undefined : ownRating(game)
+    let runId
     if (kind === 'Precisão') {
       const report = complete(game, reports)
+      runId = report?.id
       value = report ? summarize([game], [report]).accuracy : null
     }
-    return value != null ? [{ game, value }] : []
+    return value != null ? [{ game, value, runId }] : []
   })
   const goals = list<{ id: string; key: string; rating: number }>('goals')
   const goal = goals.find((g) => g.key === current)

@@ -8,10 +8,10 @@ export type Evidence = {
   count: number;
   errors: number;
   accuracy: number | null;
-  examples: { gameId: string; ply: number }[];
+  examples: { gameId: string; runId: string; ply: number }[];
 };
 
-type Observation = { gameId: string; decision: Decision };
+type Observation = { gameId: string; runId: string; decision: Decision };
 
 const PHASES = ["Abertura", "Meio-jogo", "Final"];
 const SKILLS = ["Abertura", "Tática", "Estratégia", "Defesa", "Finais", "Tempo"];
@@ -66,7 +66,7 @@ function evidence(label: string, sample: Observation[]): Evidence {
       .sort((a, b) => b.decision.loss - a.decision.loss || a.decision.ply - b.decision.ply
         || a.gameId.localeCompare(b.gameId))
       .slice(0, 3)
-      .map(({ gameId, decision }) => ({ gameId, ply: decision.ply })),
+      .map(({ gameId, runId, decision }) => ({ gameId, runId, ply: decision.ply })),
   };
 }
 
@@ -115,7 +115,7 @@ export function summarize(games: Game[], reports: Report[]) {
     for (const decision of report.decisions) {
       const before = game.moves[decision.ply - 2]?.fen ?? game.initialFen;
       if (!eligible(decision) || decision.side !== game.color || before.split(" ")[1] !== game.color) continue;
-      const observation = { gameId: game.id, decision };
+      const observation = { gameId: game.id, runId: report.id, decision };
       sample.push(decision);
       group(phases, decision.phase, observation);
       group(skills, decision.theme, observation);
@@ -157,10 +157,12 @@ export function transfer(games:Game[], reports:Report[], attempts:{at:string;the
  const seen=new Map<string,Observation[]>()
  for(const g of games){
  if(!g.endedAt)continue
- for(const d of completed.get(g.id)?.decisions||[]){
+ const report=completed.get(g.id)
+ if(!report)continue
+ for(const d of report.decisions){
  const at=first.get(d.theme)
  if(!at||at>=g.endedAt||!eligible(d)||d.side!==g.color)continue
- group(seen,d.theme,{gameId:g.id,decision:d})
+ group(seen,d.theme,{gameId:g.id,runId:report.id,decision:d})
  }
  }
  return [...seen].map(([theme,observations])=>evidence(theme,observations))

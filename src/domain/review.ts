@@ -6,6 +6,7 @@ export type Score = { cp: number; mate?: never } | { mate: number; cp?: never };
 export type Line = { score: Score; pv: string[]; depth: number; nodes: number };
 
 export type Decision = {
+  deeper?: Decision;
   ply: number;
   side: GameColor;
   best: Line;

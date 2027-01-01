@@ -62,12 +62,25 @@ export default function Insights({ game: g, run, ply, seek, variant, guide, choo
   const history = analysis.all.filter((r) => r.gameId === g.id)
   const done = run?.status === 'completed'
   const decisions = run?.decisions || []
-  const d = decisions[ply - 1]
+  const base = decisions[ply - 1]
+  const [original, toggle] = useState(false)
+  const deeper = base?.deeper
+  const d = deeper && !original ? deeper : base
   const own = decisions.filter((d) => d.side === g.color && !d.forced && d.reliable)
   const highlights = critical(own)
   const good = own.find((d) => d.best.pv[0] === d.played.pv[0])
   const detail = d && (
     <div className="stack">
+      {deeper && (
+        <>
+          <small>
+            {original ? run?.preset : 'Profunda'} · O gráfico e a precisão usam a análise original.
+          </small>
+          <button className="plain" onClick={() => toggle(!original)}>
+            {original ? 'Mostrar aprofundamento' : 'Mostrar análise original'}
+          </button>
+        </>
+      )}
       <div className="between">
         <h4>
           {g.moves[ply - 1].san} · {d.category}
@@ -102,7 +115,10 @@ export default function Insights({ game: g, run, ply, seek, variant, guide, choo
           <button
             className="plain"
             disabled={!!analysis.current}
-            onClick={() => analysis.run(g, run.preset, run, ply)}
+            onClick={() => {
+              toggle(false)
+              void analysis.run(g, run.preset, run, ply)
+            }}
           >
             Aprofundar lance
           </button>
@@ -205,7 +221,7 @@ export default function Insights({ game: g, run, ply, seek, variant, guide, choo
               <a
                 key={item.ply}
                 className="item"
-                href={'#review/' + g.id + '/' + item.ply}
+                href={'#review/' + g.id + '/' + item.ply + '/' + run.id}
                 onClick={(e) => {
                   e.preventDefault()
                   seek(item.ply)
@@ -229,7 +245,10 @@ export default function Insights({ game: g, run, ply, seek, variant, guide, choo
         </a>
       )}
       {done && (!ply || d?.reliable) && (
-        <a className="more" href={'#coach/' + g.id + '/' + ply}>
+        <a
+          className="more"
+          href={'#coach/' + g.id + '/' + ply + '/' + run.id + (deeper && !original ? '/deep' : '')}
+        >
           Perguntar ao professor <ChevronRight />
         </a>
       )}

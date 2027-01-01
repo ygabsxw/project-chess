@@ -142,6 +142,21 @@ try {
   await button('Limpar conversa').waitFor({ state: 'detached' })
   assert.equal((await records('threads')).length, 0)
   console.log('Professor sem chave, variante clicável e exclusão OK')
+  if (!process.env.PGN_PATH) {
+    await visit('review/' + game.id + '/' + critical.ply + '/' + runs[0].id)
+    await button('Aprofundar lance').click()
+    await button('Mostrar análise original').waitFor({ timeout: 12000 })
+    const stored = (await records('positions'))[0].items[critical.ply - 1]
+    const { deeper, ...base } = stored
+    assert.deepEqual(base, critical)
+    assert.equal(deeper.ply, critical.ply)
+    assert.equal((await records('runs'))[0].at, runs[0].at)
+    await p.getByText('Perguntar ao professor').click()
+    await button('Por que esse lance?').click()
+    await button('Limpar conversa').waitFor()
+    assert.ok(p.url().endsWith('/' + runs[0].id + '/deep'))
+    console.log('Aprofundamento separado, análise original e Professor na variante correta OK')
+  }
   assert.deepEqual(errors, [])
 } catch (e) {
   console.error(errors, (await p.locator('body').innerText()).slice(-750))

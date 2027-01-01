@@ -49,7 +49,7 @@ try {
   await button('Entrar').click()
   await sign('Entrar')
   await page.locator('.shell.dark').waitFor()
-  await page.screenshot({ path: '/tmp/chess-account-dark.png' })
+  await page.screenshot({ animations: 'disabled', path: '/tmp/chess-account-dark.png' })
   await settings()
   await button('Excluir conta e dados').click()
   await page.getByLabel(/Para apagar/).fill('EXCLUIR')

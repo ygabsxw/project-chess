@@ -59,7 +59,7 @@ export function Notes({ game: g }: { game: Game }) {
 export default function Games() {
   const { games, save, route, list } = useApp()
   const [filter, set] = useState<Record<string, string>>({}),
-    [page, jump] = useState(0)
+    [requestedPage, jump] = useState(0)
   const runs = list<{ id: string; gameId: string; status: string }>('runs')
   function status(g: Game) {
     const parts = runs.filter((r) => r.gameId === g.id)
@@ -116,6 +116,7 @@ export default function Games() {
       (!filter.to || (day && day <= filter.to))
     )
   })
+  const page = Math.min(requestedPage, Math.max(0, Math.ceil(shown.length / 12) - 1))
   return (
     <>
       <header>
@@ -171,6 +172,7 @@ export default function Games() {
             </button>
           </div>
           <div>
+            {!shown.length && <p>Nenhuma partida corresponde aos filtros.</p>}
             {shown.slice(page * 12, page * 12 + 12).map((g) => (
               <div key={g.id} className="gameLine">
                 <button
