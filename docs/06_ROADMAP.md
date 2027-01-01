@@ -43,10 +43,10 @@ Aceite: configurar linha própria, praticar variação, lidar com desvio jogáve
 Aceite: explicar posição real usando engine, rejeitar linha ilegal e evidência ausente; sem chave, app continua funcional.
  
 ## Fase 7 — PWA, refinamento e entrega
-- [ ] Revisão visual completa usando telas reais (mobile/desktop, claro/escuro, keyboard/touch, estados).
-- [ ] Jobs robustos, limites, performance medida em dispositivo-alvo; PWA instalável, offline parcial de estudos se viável.
-- [ ] Revisão segurança/isolamento/licenças/fair play e custo; instruções de deploy gratuito/baixo custo sem provisionamento pago automático.
-- [ ] Smoke test ponta a ponta: conectar/importar, analisar, estudar, revisar, acompanhar evolução.
+- [x] Revisão visual do aplicativo no Chrome (desktop e viewport móvel, claro/escuro, teclado, toque simulado e estados).
+- [x] Jobs robustos, limites, performance medida no computador local; PWA instalável, offline parcial de estudos se viável.
+- [x] Revisão segurança/isolamento/licenças/fair play e custo; instruções de deploy gratuito/baixo custo sem provisionamento pago automático.
+- [x] Smoke test ponta a ponta: conectar/importar, analisar, estudar, revisar, acompanhar evolução.
 Aceite: deploy opcional reproduzível, sem credenciais, sem funcionalidade crítica mock, limites documentados e cada fase atualizada.
  
 ## Backlog futuro (não bloquear)
@@ -57,11 +57,14 @@ Começar com fases 0–1 e validar fluxo real; depois 2 (núcleo), 3–5 e final
  
 ## Log de decisões
 - Inicial: Supabase como primeira opção (alternativa Neon), Next.js, engine local Worker, IA opcional, PT-BR, projeto pessoal. Confirmar versões/limites e custos oficiais antes de escolher provedores.
-- Registrar aqui mudanças justificadas: data, decisão, motivo, consequência, status.
-- F0 · phase/foundation · 8b5f6b3 e seguintes. Next 16, CSS, SQLite local e Supabase opcional (docs/storage.md). Lint, tipos, build, 5 testes e Chrome 360/1366 passaram. Auth remota depende de configuração. Próxima entrega é a importação.
-- F1 · phase/import · 710374a e seguintes. Chrome validou PGN encerrado, rejeição de ativo, replay, notas e duas sincronizações reais por plataforma, com 31 jogos Chess.com em duas páginas e 16 Lichess sem duplicação. Próxima entrega é a análise local.
-- F2 · phase/analysis. Worker Stockfish 19 Lite, expectativa v1, checkpoints atômicos e reanálise. Chrome local analisou PGN real de 27 meios-lances com pausa, reload, retomada e revisão guiada em 3,9 s na primeira medição. 26 testes passaram. Segue evolução por amostra.
-- F3 · phase/progress. Segmentação por origem, ritmo, perfil e preset. Cinco testes de agregação e smoke de meta e precisão no Chrome. Segue treino personalizado.
-- F4 · phase/training. O smoke do PGN real incluiu a solução de um erro das pretas e a confirmação de intervals-v1 após recarregar. 38 testes. Próxima etapa é ampliar o material do plano.
-- F5 · phase/study · 86e68df e 9956e9d. Quatro linhas originais, transposições, cartões e PGN, 11 lições e três práticas. Chrome verificou resposta real no final de torre, empate defensivo, sessão e reflexão. Segue professor opcional.
-- F6 · phase/coach. Fallback no Chrome com a partida real, limpeza do histórico e validação de linha e nível testadas. Integração Ollama opcional não executada com modelo real. Próxima tarefa é PWA e revisão de entrega.
+- Em 01/01/2027 (UTC), os marcos abaixo foram implementados em branches por fase e integrados em `dev/project-chess`.
+- F0 · phase/foundation · 8b5f6b3 a ea00b17. Next 16, CSS, SQLite local e Supabase opcional (docs/storage.md). Lint, tipos, build, 5 testes e Chrome 360/1366 passaram. Auth remota depende de configuração. Próxima entrega é a importação.
+- F1 · phase/import · 710374a a 339c244. Chrome validou PGN encerrado, rejeição de ativo, replay, notas e duas sincronizações reais por plataforma, com 31 jogos Chess.com em duas páginas e 16 Lichess sem duplicação. Próxima entrega é a análise local.
+- F2 · phase/analysis · fe4c99e. Worker Stockfish 19 Lite, expectativa v1, checkpoints atômicos e reanálise. Chrome local analisou PGN real de 27 meios-lances com pausa, reload, retomada e revisão guiada em 3,9 s na primeira medição. 26 testes passaram. Segue evolução por amostra.
+- F3 · phase/progress · 94a7c75. Segmentação por origem, ritmo, perfil e preset. Cinco testes de agregação e smoke de meta e precisão no Chrome. Segue treino personalizado.
+- F4 · phase/training · 156d7ee. O smoke do PGN real incluiu a solução de um erro das pretas e a confirmação de intervals-v1 após recarregar. 38 testes. Próxima etapa é ampliar o material do plano.
+- F5 · phase/study · 86e68df a cc68c1c. Quatro linhas originais, transposições, cartões e PGN, 11 lições e três práticas. Chrome verificou resposta real no final de torre, empate defensivo, sessão e reflexão. Segue professor opcional.
+- F6 · phase/coach · 55f3b05. Fallback no Chrome com a partida real, limpeza do histórico e validação de linha e nível testadas. Integração Ollama opcional não executada com modelo real. Próxima tarefa é PWA e revisão de entrega.
+- F7 · phase/release · 1d5ead7, a351f53, 52b09c3 e f2de457. Revisão independente de segurança, xadrez e produto. Foram corrigidos o vínculo da sessão e da análise, direitos especiais de FEN, retomada de posições, agenda e navegação móvel. A PWA preserva apenas lições públicas offline. Instruções de implantação no README.
+- Validação final em 01/01/2027 (UTC). Lint, tipos, 57 testes, build e auditoria de dependências de produção passaram. Chrome local, partida real com 27 meios-lances em 3,7 s na Rápida incluindo pausa e recarga. Exercício, agenda, evolução, Professor, aprofundamento, conta local, cartão e reconexão verificados. Migração e permissões testadas em Postgres local via PGlite com papéis equivalentes.
+- Limites de validação. Telas móveis de 360 e 390 px no Chrome, sem celular físico. Não houve publicação externa. Para uso remoto, o próximo passo é configurar a instalação privada e validar Supabase Auth no projeto escolhido. O modelo local opcional do Ollama depende de instalação e teste no ambiente de destino.

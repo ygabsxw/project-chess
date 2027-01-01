@@ -55,3 +55,21 @@ Disponível para partidas com análise concluída e decisões verificáveis. Sem
 Para orientação opcional por IA, execute [Ollama](https://docs.ollama.com/api/chat) com um modelo **local** que aceite [saídas estruturadas](https://docs.ollama.com/capabilities/structured-outputs) na mesma máquina do Next.js. Configure `OLLAMA_MODEL` em `.env.local`, reinicie e marque o consentimento no Professor. Use apenas modelos já disponíveis localmente e desative recursos de nuvem no Ollama. O servidor usa 127.0.0.1:11434, não instala modelos e não utiliza créditos de API. Considere o uso de CPU e memória do modelo escolhido.
 
 O modelo recebe pergunta, nível, posição, tema, explicação e variantes, sem nomes nem PGN inteiro. A IA escolhe o foco, um prefixo de variante e uma pergunta de reflexão. O servidor reconstrói a evidência e valida a linha antes de responder. O modelo não gera avaliações. Há limite de 190 tokens de saída, 20 s e 4 chamadas por minuto por usuário e processo (ajuste `COACH_PER_MINUTE`, máximo 20). O cache temporário de orientações dura até dez minutos, sem texto da pergunta na chave. A falta de confirmação aciona a explicação local.
+
+## PWA e instalação pessoal
+
+Para usar a versão instalável, rode `npm ci`, `npm run build` e `npm start`. Abra a página em localhost, 127.0.0.1 ou HTTPS e escolha a opção de instalação ou de adicionar à tela de início no navegador compatível. Aguarde o primeiro carregamento com conexão. O service worker é ativado apenas na versão de produção.
+
+Sem rede, abra **Lições offline** pelo aviso ou recarregue a página inicial. As 11 lições públicas permitem mover peças e receber dicas. As tentativas offline são descartadas. **Tentar reconectar** volta ao aplicativo. O service worker guarda somente arquivos públicos em `/offline/`. Perfil, conversas, análises e partidas dependem de acesso ao servidor. Para validar as duas formas de entrar e sair do modo offline, use `BASE_URL=http://127.0.0.1:3000 node tests/offline.mjs` com o Chrome instalado.
+
+### Hospedagem de baixo custo
+
+1. A opção mais simples é executar na própria máquina, com SQLite e sem serviço pago. Para acesso privado em outro aparelho, use um servidor com Node.js, disco persistente e acesso restrito. Não use SQLite em armazenamento efêmero.
+2. Configure `CHESS_DB_PATH` como caminho absoluto para o arquivo em um diretório privado e persistente fora da pasta da versão. Como alternativa, configure [Supabase e RLS](docs/storage.md) em um projeto dedicado. Confira [preços e quotas](https://supabase.com/pricing) antes de ativar recursos. Guarde variáveis no servidor e mantenha arquivos de ambiente fora do Git.
+3. No servidor, instale com `npm ci` incluindo dependências de desenvolvimento, compile com `npm run build` e execute `npm start` em um único processo. Os scripts geram os arquivos públicos da PWA e do motor. Mantenha a pasta `public` ao lado de `.next` e das dependências. Os limites de sincronização e IA são por processo.
+4. Para acesso remoto, defina `CHESS_PUBLIC_ORIGIN` com a origem HTTPS exata. Use proxy reverso com TLS para 127.0.0.1:3000, preservando o Host e a origem. Restrinja o acesso, limite requisições e evite cache intermediário de `/api/`. Não registre cookies, PGNs ou mensagens em logs. Mantenha a porta do Ollama privada.
+5. Antes de atualizar, guarde a versão anterior e um backup consistente do banco. Use a operação de backup do SQLite ou copie a base com o servidor parado. Verifique login, importação e retomada após reinício. Se a atualização falhar, volte à versão anterior e teste a restauração em uma cópia separada.
+
+### Limites da análise
+
+A busca pode ser repetida uma vez se o motor não confirmar a variante principal. **Aprofundar lance** guarda a busca separada e permite alternar entre ela e a original. A precisão e o gráfico mantêm a configuração de origem. Um exercício já praticado permanece no calendário após nova análise se sua posição, cor e solução continuarem válidas. A leitura inicial traz o histórico do perfil em páginas e o mantém em memória. Para acervos grandes, acompanhe tempo de abertura e memória do navegador.
