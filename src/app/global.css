@@ -668,6 +668,9 @@ textarea {
   .wrap {
     width: min(92%, 700px);
   }
+  .top {
+    padding-top: calc(var(--safe-top) + 12px);
+  }
   .bar {
     height: 64px;
   }
