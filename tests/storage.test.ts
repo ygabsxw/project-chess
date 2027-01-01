@@ -88,8 +88,8 @@ test("preserva registros na conversão, encerra sessões e exclui dados do perfi
   const accountCookie = cookieFrom(login);
   assert.equal((await (await authGet(request("auth", accountCookie))).json()).user.id, original.userId);
 
-  assert.equal((await authPost(request("auth", accountCookie, { action: "delete", confirmation: "EXCLUIR" }))).status, 401);
-  assert.equal((await authPost(request("auth", accountCookie, { action: "delete", confirmation: "EXCLUIR", password }))).status, 200);
+  assert.equal((await authPost(request("auth", accountCookie, { action: "delete", owner: original.userId, confirmation: "EXCLUIR" }))).status, 401);
+  assert.equal((await authPost(request("auth", accountCookie, { action: "delete", owner: original.userId, confirmation: "EXCLUIR", password }))).status, 200);
   assert.equal((await dataGet(request("data", accountCookie))).status, 401);
 
   const recreated = await authPost(request("auth", undefined, { action: "register", email: "teste@example.com", password }));
@@ -109,6 +109,7 @@ test("isola as leituras, escritas e paginações entre dois perfis", async () =>
   assert.deepEqual((await (await dataGet(request("data", second.cookie))).json()).records, []);
   assert.equal((await dataPost(request("data", second.cookie, { owner: first.userId, upserts }))).status, 409);
 
+  assert.equal((await authPost(request("auth", second.cookie, {action:"delete",owner:first.userId,confirmation:"EXCLUIR"}))).status,409);
   const deletes = [{ collection: "games", id: "abc" }];
   assert.equal((await dataPost(request("data", second.cookie, { owner: second.userId, deletes }))).status, 200);
   assert.equal((await dataPost(request("data", second.cookie, { owner: second.userId, upserts: upserts.slice(0, 1) }))).status, 200);

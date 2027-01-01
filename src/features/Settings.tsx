@@ -13,6 +13,7 @@ export default function Settings() {
       const response = await api<{ notice?: string }>('auth', {
         ...Object.fromEntries(data),
         action: task,
+        ...(task === 'delete' ? { owner: user?.id } : {}),
       })
       if (response.notice) msg(response.notice)
       else {
@@ -33,6 +34,9 @@ export default function Settings() {
       <div className="split">
         <section className="panel stack">
           <h3>Preferências de estudo</h3>
+          <a className="more" href="#games/import">
+            Gerenciar perfis conectados
+          </a>
           <label>
             Nível
             <select value={profile.level} onChange={(e) => change({ level: e.target.value })}>
