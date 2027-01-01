@@ -8,6 +8,7 @@ await p.addInitScript(() => {
   const play = AudioBufferSourceNode.prototype.start
   AudioBufferSourceNode.prototype.start = function (...args) {
     window.moveSounds++
+    window.pieceSoundDuration = this.buffer.duration
     return play.apply(this, args)
   }
 })
@@ -37,6 +38,16 @@ try {
   await move('a1a8')
   await p.getByText('Muito bem!').waitFor()
   await p.waitForFunction(() => window.moveSounds === 2)
+  const moveDuration = await p.evaluate(() => window.pieceSoundDuration)
+  await visit('review/example/6')
+  await button('Próximo').tap()
+  await p.waitForFunction(() => window.moveSounds === 3)
+  const captureDuration = await p.evaluate(() => window.pieceSoundDuration)
+  assert.ok(captureDuration > moveDuration)
+  await button('Anterior').tap()
+  await move('h5f7')
+  await p.waitForFunction(() => window.moveSounds === 4)
+  assert.equal(await p.evaluate(() => window.pieceSoundDuration), captureDuration)
   await visit('settings')
   await p.getByLabel('Som ao mover peças neste navegador').uncheck()
   await visit('repertoire/catalog')
@@ -57,7 +68,7 @@ try {
   await p.getByText('Salvar posição da partida como estudo').click()
   await p.getByLabel('Título').fill('Ataque duplo em f7')
   await move('h5f7')
-  assert.equal(await p.evaluate(() => window.moveSounds), 2)
+  assert.equal(await p.evaluate(() => window.moveSounds), 4)
   await button('Salvar estudo').click()
   await p.getByText('Ataque duplo em f7').click()
   await p.getByText('Editar estudo').waitFor()

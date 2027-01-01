@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef } from 'react'
-import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Repeat2 } from 'lucide-react'
+import { useState, useEffect, useMemo, useRef } from 'react'
+import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Repeat2, Target } from 'lucide-react'
 import { Chess } from 'chess.js'
 import { useApp } from './store'
-import { type Decision, expectation, sanLine } from '@/domain/review'
+import { type Decision, decidePosition, expectation, formatScore, sanLine } from '@/domain/review'
+import { presets } from '@/domain/engine'
 import Insights, { Chart } from './Insights'
 import { Notes } from './Games'
 import Board from '@/components/Board'
@@ -10,25 +11,63 @@ import { playMoveSound } from '@/components/board-sound'
 import MoveBadge from '@/components/MoveBadge'
 import type { Game } from '@/domain/game'
 import { sources } from '@/domain/base'
+import { useReviewSearch } from './useReviewSearch'
 export default function Review({ game: g, start }: { game: Game; start: number }) {
   const [ply, select] = useState(Math.max(0, Math.min(start || 0, g.moves.length))),
     [flip, rotate] = useState(g.color === 'b'),
-    [variation, explore] = useState<string[]>([])
+    [variation, explore] = useState<string[]>([]),
+    [returnPly, resumeAt] = useState<number>()
   const { analysis, route } = useApp()
   const [selected, choose] = useState(route[3] || ''),
     [guided, guide] = useState<Decision>(),
     [attempt, answer] = useState(''),
     [hint, giveHint] = useState(false),
     [solution, showSolution] = useState(false),
-    [original, toggleOriginal] = useState(false)
+    [original, toggleOriginal] = useState(false),
+    [showBest, toggleBest] = useState(false)
   const run = analysis.all.find((r) => r.gameId === g.id && (!selected || r.id === selected))
   const decision = run?.decisions[ply - 1]
-  const category = (original ? decision : decision?.deeper ?? decision)?.category
   const solved = !!guided && attempt === guided.best.pv[0]
   const showAnswer = solved || solution
-  const score = ply ? run?.decisions[ply - 1]?.played.score : run?.decisions[0]?.best.score
-  const move = g.moves[ply - 1],
-    fen = move?.fen || g.initialFen
+  const inVariation = variation.length > 0
+  const previewPly = !inVariation && ply > 0 ? ply - 1 : ply
+  const boardPly = showBest ? previewPly : ply
+  const move = g.moves[boardPly - 1]
+  const { board, history, moves } = useMemo(() => {
+    const position = new Chess(g.initialFen)
+    const previous = g.moves.slice(0, boardPly).map(({ uci }) => uci)
+    for (const uci of previous) position.move(uci)
+    const moves = variation.map((uci) => position.move(uci))
+    return { board: position, history: [...previous, ...variation], moves }
+  }, [g.initialFen, g.moves, boardPly, variation])
+  const fen = board.fen()
+  const positionEnd = board.isCheckmate() ? 'Xeque-mate' : board.isDraw() ? 'Empate' : undefined
+  const triedMove = moves.at(-1)
+  const line = moves.map(({ san }) => san)
+  const comparison = useReviewSearch(triedMove ? ply + ':' + variation.join(' ') : undefined, async (engine) => {
+    const { before, lan } = triedMove!
+    const { lines, played } = await engine.comparePosition(g.initialFen, history.slice(0, -1), before, lan, 'Completa')
+    return decidePosition(before, history.length, lan, lines, played)
+  })
+  const saved = showBest && !inVariation ? run?.decisions[boardPly] : undefined
+  const savedBest = (original ? saved : saved?.deeper ?? saved)?.best
+  const knownBest = savedBest && sanLine(fen, savedBest.pv).length ? savedBest : undefined
+  // Complete the move comparison first so the suggestion doesn't start a competing search.
+  const canSearchBest = showBest && !positionEnd && !knownBest && !comparison.busy
+  const suggestion = useReviewSearch(canSearchBest ? history.join(' ') : undefined, async (engine) => {
+    const [best] = await engine.search(g.initialFen, history, presets.Completa)
+    if (!best || !sanLine(fen, best.pv).length) throw new Error('O motor ainda não confirmou um lance legal.')
+    return best
+  })
+  const best = showBest && !positionEnd ? knownBest ?? suggestion.value : undefined
+  const bestSan = best && sanLine(fen, best.pv)[0]
+  const detail = inVariation ? comparison.value : original ? decision : decision?.deeper ?? decision
+  const category = inVariation || !showBest ? detail?.category : undefined
+  const destination = triedMove?.to ?? move?.uci.slice(2, 4)
+  const score = best?.score ?? (inVariation ? comparison.value?.played.score
+    : boardPly ? run?.decisions[boardPly - 1]?.played.score : run?.decisions[0]?.best.score)
+  const balance = positionEnd === 'Xeque-mate' ? Number(board.turn() === 'b')
+    : positionEnd === 'Empate' ? 0.5 : score ? expectation(score, 'w') : undefined
   const boardPanel = useRef<HTMLElement>(null)
   function reveal(i: number) {
     seek(i)
@@ -53,27 +92,56 @@ export default function Review({ game: g, start }: { game: Game; start: number }
     answer('')
     giveHint(false)
     showSolution(false)
+    toggleBest(false)
     select(Math.max(0, Math.min(i, g.moves.length)))
     explore([])
+    resumeAt(undefined)
+  }
+  function startVariation(position: number, moves: string[]) {
+    reveal(position)
+    resumeAt(ply)
+    explore(moves)
+  }
+  function tryMove(uci: string) {
+    if (guided) {
+      answer(uci)
+      return
+    }
+    if (!inVariation && g.moves[boardPly]?.uci === uci) {
+      seek(boardPly + 1)
+      return
+    }
+    toggleBest(false)
+    if (!inVariation) {
+      resumeAt(ply)
+      select(boardPly)
+    }
+    explore([...variation, uci])
+  }
+  function undoVariation() {
+    if (variation.length === 1) seek(returnPly ?? ply)
+    else {
+      toggleBest(false)
+      explore(variation.slice(0, -1))
+    }
   }
   function stepForward() {
-    if (ply < g.moves.length) playMoveSound()
-    seek(ply + 1)
+    const upcoming = g.moves[boardPly]
+    if (upcoming) playMoveSound(upcoming.san.includes('x'))
+    seek(boardPly + 1)
   }
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.defaultPrevented || (e.target as HTMLElement).closest('input, textarea, select')) return
       if (e.key === 'ArrowRight') stepForward()
-      if (e.key === 'ArrowLeft') seek(ply - 1)
+      if (e.key === 'ArrowLeft') seek(boardPly - 1)
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   })
-  const board = new Chess(fen)
-  const line = variation.map((m) => board.move(m).san)
   const player = (black: boolean) => {
     const clock = g.moves
-      .slice(0, ply)
+      .slice(0, boardPly)
       .findLast((m) => m.fen.split(' ')[1] === (black ? 'w' : 'b'))?.clockMs
     return (
       <div className="player">
@@ -102,25 +170,22 @@ export default function Review({ game: g, start }: { game: Game; start: number }
         >
           {player(!flip)}
           <div className="boardFrame">
-            {score && !guided && !variation.length && (
-              <div className="eval" style={{ flexDirection: flip ? 'column' : 'column-reverse' }}>
-                <div style={{ height: expectation(score, 'w') * 100 + '%' }} />
+            {!guided && (balance !== undefined || inVariation) && (
+              <div className="eval" aria-hidden="true" style={{ flexDirection: flip ? 'column' : 'column-reverse' }}>
+                <div style={{ height: (balance ?? 0.5) * 100 + '%' }} />
               </div>
             )}
             <Board
-              fen={board.fen()}
+              fen={fen}
               flipped={flip}
               lastMove={variation.at(-1) || move?.uci}
-              arrow={guided && showAnswer ? guided.best.pv[0] : undefined}
-              disabled={!!guided && showAnswer}
-              annotation={category && move && !guided && !variation.length ? {
-                square: move.uci.slice(2, 4),
+              arrow={guided ? showAnswer ? guided.best.pv[0] : undefined : best?.pv[0]}
+              disabled={!!positionEnd || (!!guided && showAnswer)}
+              annotation={category && destination && !guided ? {
+                square: destination,
                 mark: <MoveBadge category={category} compact />,
               } : undefined}
-              onMove={(uci) => {
-                if (guided) answer(uci)
-                else explore([...variation, uci])
-              }}
+              onMove={tryMove}
             />
           </div>
           {player(flip)}
@@ -128,15 +193,15 @@ export default function Review({ game: g, start }: { game: Game; start: number }
             {(
               [
                 [0, ChevronFirst, 'Início'],
-                [ply - 1, ChevronLeft, 'Anterior'],
-                [ply + 1, ChevronRight, 'Próximo'],
+                [boardPly - 1, ChevronLeft, 'Anterior'],
+                [boardPly + 1, ChevronRight, 'Próximo'],
                 [g.moves.length, ChevronLast, 'Fim'],
               ] as const
             ).map(([to, Icon, label]) => (
               <button
                 key={label}
                 aria-label={label}
-                disabled={to === ply || to < 0 || to > g.moves.length}
+                disabled={to === boardPly || to < 0 || to > g.moves.length}
                 onClick={label === 'Próximo' ? stepForward : () => seek(to)}
               >
                 <Icon />
@@ -146,8 +211,37 @@ export default function Review({ game: g, start }: { game: Game; start: number }
               <Repeat2 />
             </button>
           </div>
-          {run?.decisions.length && !guided && !variation.length ? (
-            <Chart run={run} ply={ply} seek={seek} />
+          {!guided && (
+            <div className="reviewSuggestion">
+              {(!positionEnd || showBest || (!inVariation && ply > 0)) && (
+                <button type="button" className="outline" aria-pressed={showBest} onClick={() => toggleBest(!showBest)}>
+                  <Target /> {showBest ? 'Ocultar melhor lance' : 'Ver melhor lance'}
+                </button>
+              )}
+              {showBest && (
+                <div className="reviewSuggestionText" role="status">
+                  {!inVariation && ply > 0 && <small>Posição antes de {g.moves[ply - 1].san}</small>}
+                  {bestSan && best ? <b>{bestSan} · {formatScore(best.score)}</b>
+                    : positionEnd ? <small>{positionEnd}. A posição terminou.</small>
+                      : suggestion.error ? <small>{suggestion.error}</small>
+                        : <small>Buscando o melhor lance…</small>}
+                </div>
+              )}
+              {showBest && suggestion.error && (
+                <button type="button" className="plain" onClick={suggestion.retry}>Buscar novamente</button>
+              )}
+              {!showBest && triedMove && (
+                <div className="reviewSuggestionText" role="status">
+                  {comparison.value ? <b className="moveHeading">
+                    {triedMove.san} <MoveBadge category={comparison.value.category} />
+                  </b> : comparison.busy ? <small>Avaliando {triedMove.san}…</small>
+                    : <small>A análise de {triedMove.san} precisa ser repetida.</small>}
+                </div>
+              )}
+            </div>
+          )}
+          {run?.decisions.length && !guided ? (
+            <Chart run={run} ply={ply} seek={seek} variation={inVariation} />
           ) : null}
         </section>
         <aside>
@@ -179,13 +273,37 @@ export default function Review({ game: g, start }: { game: Game; start: number }
               </div>
             </div>
           )}
-          {variation.length > 0 && (
-            <div className="notice">
-              Exploração · {line.join(' ')}{' '}
-              <button className="plain" onClick={() => explore([])}>
-                Voltar à partida
-              </button>
-            </div>
+          {inVariation && (
+            <section className="stack reviewVariation" aria-labelledby="reviewVariationHeading">
+              <h3 id="reviewVariationHeading">Análise da variante</h3>
+              <div className="actions">
+                <button className="outline" onClick={undoVariation}>Desfazer lance</button>
+                <button className="plain" onClick={() => seek(returnPly ?? ply)}>Voltar à partida</button>
+              </div>
+              <small className="reviewVariationLine">{line.join(' · ')}</small>
+              {comparison.value && triedMove && (
+                <div className="stack">
+                  <h4 className="moveHeading">{triedMove.san} <MoveBadge category={comparison.value.category} /></h4>
+                  <p>{comparison.value.explanation}</p>
+                  <small>Avaliação das brancas · {positionEnd ?? formatScore(comparison.value.played.score)}</small>
+                  <small>
+                    Linha avaliada · {sanLine(triedMove.before, comparison.value.played.pv).slice(0, 6).join(' ')}
+                  </small>
+                </div>
+              )}
+              {comparison.error && (
+                <>
+                  <p role="alert">{comparison.error}</p>
+                  <button className="outline" onClick={comparison.retry}>Reavaliar lance</button>
+                </>
+              )}
+              {analysis.current === g.id && (
+                <div className="between">
+                  <small>Partida · {run?.decisions.length ?? 0} de {g.moves.length} lances analisados</small>
+                  <button className="plain" onClick={analysis.stop}>Pausar análise</button>
+                </div>
+              )}
+            </section>
           )}
           {g.id === 'example' && (
             <p>
@@ -193,12 +311,7 @@ export default function Review({ game: g, start }: { game: Game; start: number }
               protege no início.
             </p>
           )}
-          {variation.length > 0 && (
-            <button className="outline" onClick={() => explore(variation.slice(0, -1))}>
-              Desfazer lance
-            </button>
-          )}
-          {!guided && !variation.length && g.id !== 'example' && (
+          {!guided && !inVariation && g.id !== 'example' && (
             <Insights
               game={g}
               run={run}
@@ -207,10 +320,7 @@ export default function Review({ game: g, start }: { game: Game; start: number }
               toggleOriginal={toggleOriginal}
               ply={ply}
               seek={reveal}
-              variant={(i, v) => {
-                reveal(i)
-                explore(v)
-              }}
+              variant={startVariation}
               guide={(d) => {
                 reveal(d.ply - 1)
                 rotate(d.side === 'b')

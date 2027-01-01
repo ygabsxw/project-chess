@@ -9,14 +9,14 @@ import type { Game } from '@/domain/game'
 import { useApp } from './store'
 import { Presets } from './analysis'
 import MoveBadge from '@/components/MoveBadge'
-export function Chart({ run, ply, seek }: { run: Report; ply: number; seek: (n: number) => void }) {
+export function Chart({ run, ply, seek, variation }: { run: Report; ply: number; seek: (n: number) => void; variation?: boolean }) {
   const points = [run.decisions[0].best, ...run.decisions.map((d) => d.played)]
   const value = (i: number) => 100 * (1 - expectation(points[i].score, 'w'))
   const trace = points.map((_, i) => (i * 100) / (points.length - 1) + ',' + value(i)).join(' ')
   return (
     <div className="chart">
       <div className="between">
-        <small>Avaliação das brancas</small>
+        <small>{variation ? 'Partida · avaliação das brancas' : 'Avaliação das brancas'}</small>
         <b>{points[ply] && formatScore(points[ply].score)}</b>
       </div>
       <div className="plot">

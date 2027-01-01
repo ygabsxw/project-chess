@@ -1,6 +1,6 @@
 const soundPreference = 'project-chess-move-sound'
 let context: AudioContext | undefined
-let sample: AudioBuffer | undefined
+const samples: Partial<Record<'move' | 'capture', AudioBuffer>> = {}
 
 export function moveSoundEnabled() {
   try {
@@ -18,13 +18,15 @@ export function setMoveSound(enabled: boolean) {
   }
 }
 
-export function playMoveSound() {
+export function playMoveSound(capture = false) {
   if (!moveSoundEnabled()) return
   try {
     const audio = context ??= new AudioContext()
+    const kind = capture ? 'capture' : 'move'
+    let sample = samples[kind]
     if (!sample) {
       // Shape the contact noise and the brief resonances of a solid wood surface.
-      const duration = 0.048
+      const duration = capture ? 0.072 : 0.048
       const { sampleRate } = audio
       sample = audio.createBuffer(1, Math.ceil(sampleRate * duration), sampleRate)
       const wave = sample.getChannelData(0)
@@ -41,9 +43,16 @@ export function playMoveSound() {
         const knock = (0.19 * Math.sin(phase * 296) + 0.13 * Math.sin(phase * 463))
           * Math.exp(-155 * time)
         const grain = 0.06 * Math.sin(phase * 784) * Math.exp(-310 * time)
+        // A second, lower contact makes taking a piece audible during replay.
+        const delay = time - 0.014
+        const secondContact = capture && delay > 0
+          ? (0.2 * Math.sin(2 * Math.PI * delay * 247) + (softenedNoise - lowNoise) * 0.23)
+            * Math.exp(-210 * delay) * Math.min(1, delay / 0.0006)
+          : 0
         const fade = Math.min(1, time / 0.0006, (duration - time) / 0.006)
-        wave[i] = (contact + knock + grain) * fade
+        wave[i] = (contact + knock + grain + secondContact) * fade
       }
+      samples[kind] = sample
     }
     const source = audio.createBufferSource()
     source.buffer = sample

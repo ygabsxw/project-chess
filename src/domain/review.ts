@@ -212,12 +212,16 @@ export function decide(game: Game, ply: number, lines: Line[], played: Line): De
   const actual = Number.isInteger(ply) && ply > 0 ? game.moves[ply - 1] : undefined;
   if (!actual) throw new Error("Lance fora da partida.");
   const fen = game.moves[ply - 2]?.fen ?? game.initialFen;
+  return decidePosition(fen, ply, actual.uci, lines, played);
+}
+
+export function decidePosition(fen: string, ply: number, uci: string, lines: Line[], played: Line): Decision {
   const board = new Chess(fen);
   const side = board.turn();
   const best = lines[0];
   const bestMoves = best && replay(fen, best.pv);
   const playedMoves = replay(fen, played.pv);
-  if (!bestMoves?.length || !playedMoves?.length || playedMoves[0].lan !== actual.uci) {
+  if (!bestMoves?.length || !playedMoves?.length || playedMoves[0].lan !== uci) {
     throw new Error("A busca retornou uma variante incompatível com a posição ou com o lance jogado.");
   }
 

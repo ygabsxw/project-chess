@@ -892,6 +892,32 @@ summary {
   align-items: stretch;
   gap: 7px;
 }
+.reviewSuggestion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 10px;
+}
+.reviewSuggestion:empty {
+  display: none;
+}
+.reviewSuggestion button[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--accent);
+}
+.reviewSuggestionText {
+  display: grid;
+  flex: 1 1 130px;
+  gap: 3px;
+}
+.reviewVariation {
+  border-left: 2px solid var(--accent);
+  padding-left: 14px;
+}
+.reviewVariationLine {
+  font-variant-numeric: tabular-nums;
+}
 .moveHeading {
   display: flex;
   flex-wrap: wrap;

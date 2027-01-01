@@ -106,10 +106,13 @@ export class Engine {
     const history = game.moves.slice(0, ply - 1).map((m) => m.uci)
     const fen = game.moves[ply - 2]?.fen || game.initialFen
     const uci = alternative || game.moves[ply - 1].uci
+    return this.comparePosition(game.initialFen, history, fen, uci, preset)
+  }
+  async comparePosition(initialFen: string, history: string[], fen: string, uci: string, preset: Preset) {
     const budget = presets[preset]
-    const lines = await this.search(game.initialFen, history, budget)
+    const lines = await this.search(initialFen, history, budget)
     const played =
-      lines.find((l) => l.pv[0] === uci) || (await this.search(game.initialFen, history, budget, uci))[0]
+      lines.find((l) => l.pv[0] === uci) || (await this.search(initialFen, history, budget, uci))[0]
     for (const line of [...lines, played]) {
       const c = new Chess(fen)
       for (const move of line.pv) c.move(move)

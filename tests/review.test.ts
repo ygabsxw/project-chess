@@ -4,7 +4,7 @@ import { Chess, DEFAULT_POSITION } from "chess.js";
 import { basic, example } from "../src/domain/base";
 import type { Game } from "../src/domain/game";
 import {
-  accuracy, critical, decide, expectation, formatScore, sanLine,
+  accuracy, critical, decide, decidePosition, expectation, formatScore, sanLine,
   type Line, type Score,
 } from "../src/domain/review";
 
@@ -56,6 +56,10 @@ test("a comparação usa o turno do FEN quando o primeiro lance é das pretas", 
   assert.equal(decision.category, "Erro");
   assert.ok(decision.loss > 0.20 && decision.loss < 0.22);
   assert.deepEqual(decide(game, 1, [best], played), decision);
+  const variation = decidePosition(chess.fen(), 2, "c7c5", [best], best);
+  assert.equal(variation.side, "b");
+  assert.equal(variation.category, "Melhor lance");
+  assert.throws(() => decidePosition(chess.fen(), 2, "c7c5", [best], played));
 });
 
 test("inconsistência ou diferença de profundidade exclui a decisão da precisão", () => {

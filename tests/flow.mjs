@@ -24,6 +24,10 @@ const visit = async (hash) => {
     location.hash = hash
   }, hash)
 }
+const move = async (uci) => {
+  for (const sq of [uci.slice(0, 2), uci.slice(2, 4)])
+    await p.locator('[data-square="' + sq + '"]').click()
+}
 const shot = async (name) => p.screenshot({ path: '/tmp/chess-' + name + '.png' })
 const records = async (collection) =>
   (
@@ -51,6 +55,10 @@ try {
   await p.getByText(/0 nova/).waitFor()
   assert.equal((await records('games')).length, 1)
   await p.getByText(/Revisar contra/).click()
+  await button('Ver melhor lance').click()
+  await p.locator('.reviewSuggestionText b').waitFor({ timeout: 10000 })
+  assert.equal((await records('runs')).length, 0)
+  await button('Ocultar melhor lance').click()
   await button('Fim').click()
   if (!process.env.PGN_PATH) await p.locator('[data-square="h4"][aria-label*="dama" i]').waitFor()
   await p.getByText('Notas e arquivo original').click()
@@ -122,11 +130,35 @@ try {
   assert.equal(await p.locator('.moveHeading .moveBadge').innerText(), critical.category)
   assert.equal(await p.locator('.boardFrame .moveBadge').count(), 1)
   await shot('detail')
-  await button('Tentar posição').click()
-  const move = async (uci) => {
-    for (const sq of [uci.slice(0, 2), uci.slice(2, 4)])
-      await p.locator('[data-square="' + sq + '"]').click()
+  await button('Ver melhor lance').click()
+  await p.getByText('Posição antes de ' + game.moves[critical.ply - 1].san, { exact: true }).waitFor()
+  await p.locator('.reviewSuggestionText b').waitFor({ timeout: 10000 })
+  await move(critical.best.pv[0])
+  const branch = p.getByRole('region', { name: 'Análise da variante' })
+  await branch.locator('.moveBadge').waitFor({ timeout: 10000 })
+  await branch.getByText(/Linha avaliada/).waitFor()
+  const firstSan = await branch.getByRole('heading', { level: 4 }).evaluate((heading) => heading.firstChild.textContent)
+  if (critical.best.pv[1]) {
+    await move(critical.best.pv[1])
+    await p.waitForFunction((san) => {
+      const current = document.querySelector('.reviewVariation .moveHeading')
+      return !!current && current.firstChild.textContent !== san
+    }, firstSan)
+    await button('Desfazer lance').click()
+    await p.waitForFunction(
+      (san) => document.querySelector('.reviewVariation .moveHeading')?.firstChild.textContent === san,
+      firstSan,
+    )
   }
+  await p.setViewportSize({ width: 360, height: 800 })
+  await shot('variation-mobile')
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
+  await p.setViewportSize({ width: 1280, height: 900 })
+  await button('Voltar à partida').click()
+  await p.getByRole('button', { name: 'Tentar posição', exact: true }).waitFor()
+  assert.deepEqual((await records('positions')).flatMap((chunk) => chunk.items), items)
+  console.log('Melhor lance, análise da variante e retorno à análise registrada OK')
+  await button('Tentar posição').click()
   await move(game.moves[critical.ply - 1].uci)
   await p.getByText(/Tente outro lance/).waitFor()
   assert.equal(await button('Ver comparação').count(), 0)

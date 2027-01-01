@@ -30,6 +30,8 @@ Stockfish.js **19.0.2** Lite single-thread (NNUE nn-61e7af4bb97d, hash UCI de 16
 
 Cada busca recebe a posição inicial e o histórico. Rápida, Completa e Profunda usam 100, 360 e 1400 ms por busca com 2, 3 e 4 variantes respectivamente. Se o lance jogado não constar entre as opções, o motor avalia separadamente com searchmoves. A interface guarda cada posição concluída e permite pausar, retomar após recarga e criar novas análises. O processamento depende da aba e pode ser suspenso em segundo plano. As análises do navegador são evidências privadas, sem autoridade sobre ratings oficiais.
 
+Na revisão, **Ver melhor lance** mostra a seta e o lance que o Stockfish recomenda. Ao revisar um lance da partida, a seta parte da posição anterior a ele. Jogue no tabuleiro para testar uma linha e receber a classificação, avaliação e explicação de cada lance da variante. **Voltar à partida** retorna ao lance original. O motor calcula as variantes no navegador e a revisão salva continua associada à partida original.
+
 Em expectation-v1, E = 1 / (1 + exp(−cp/250)) do ponto de vista de quem joga. Mates valem 0 ou 1 conforme o lado. A perda é max(0, E da melhor linha − E do lance). Precisão própria = 100 × (1 − média das perdas). O gráfico mostra E das brancas. Lances forçados e inconclusivos são excluídos. Veja [regras de comparação e classificação](src/domain/review.ts). A escala é heurística. O orçamento rápido serve de triagem, aprofunde momentos importantes.
 
 ## Evolução
