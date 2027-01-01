@@ -2,13 +2,30 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { parsePgn } from '../src/domain/pgn'
 import {
-  compareRepertoire, exportRepertoirePgn, importRepertoirePgn, openingLibrary, repertoireGroup, repertoireTaskId,
-  repertoireTasks, repertoireTree, START_FEN, traceRepertoire, type RepertoireLine,
+  compareRepertoire,
+  exportRepertoirePgn,
+  importRepertoirePgn,
+  openingLibrary,
+  repertoireGroup,
+  repertoireTaskId,
+  repertoireTasks,
+  repertoireTree,
+  START_FEN,
+  traceRepertoire,
+  type RepertoireLine,
 } from '../src/domain/repertoire'
 
 function line(id: string, moves: string[], overrides: Partial<RepertoireLine> = {}): RepertoireLine {
   return {
-    id, name: id, moves, color: 'w', repertoire: 'Para jogar', initialFen: START_FEN, notes: '', tags: [], ...overrides,
+    id,
+    name: id,
+    moves,
+    color: 'w',
+    repertoire: 'Para jogar',
+    initialFen: START_FEN,
+    notes: '',
+    tags: [],
+    ...overrides,
   }
 }
 
@@ -27,10 +44,16 @@ test('une transposições legais, conserva alternativas e gera exercício com ID
   const exercise = repertoireTasks([a, b]).find((task) => task.id === id)
   assert.ok(exercise)
   assert.equal(exercise.theme, 'Abertura')
-  assert.deepEqual(exercise.lines, [['c2c4', 'e7e6'], ['g2g3', 'c7c5']])
+  assert.deepEqual(exercise.lines, [
+    ['c2c4', 'e7e6'],
+    ['g2g3', 'c7c5'],
+  ])
   assert.equal(repertoireTasks([b, a]).find((task) => task.id === id)?.id, exercise.id)
   assert.notEqual(repertoireTaskId(repertoireGroup({ ...a, color: 'b' }), position.key), id)
-  assert.notEqual(repertoireTaskId(repertoireGroup({ ...a, repertoire: 'Outra coleção' }), position.key), id)
+  assert.notEqual(
+    repertoireTaskId(repertoireGroup({ ...a, repertoire: 'Outra coleção' }), position.key),
+    id,
+  )
 })
 
 test('preserva direitos de roque, en passant legal e o histórico das repetições', () => {
@@ -56,13 +79,18 @@ test('compara um desvio próprio sem confundi-lo com erro e reconhece retorno po
   assert.equal(comparison.matching, 1)
   assert.equal(comparison.deviations.length, 2)
   assert.deepEqual(comparison.deviations[0], {
-    gameId: game.id, ply: 3, played: 'Bc4', prepared: ['Nf3'], returnsToBook: true,
+    gameId: game.id,
+    ply: 3,
+    played: 'Bc4',
+    prepared: ['Nf3'],
+    returnsToBook: true,
   })
   assert.equal(comparison.deviations[1].returnsToBook, false)
 })
 
 test('importa e exporta PGN de estudo com FEN e comentários, sem criar uma partida', () => {
-  const source = '[Event "Promoção de estudo"]\n[SetUp "1"]\n[FEN "7k/P7/8/8/8/8/8/K7 w - - 0 1"]\n\n{Plano inicial} 1. a8=Q+ {Uma nova dama} *'
+  const source =
+    '[Event "Promoção de estudo"]\n[SetUp "1"]\n[FEN "7k/P7/8/8/8/8/8/K7 w - - 0 1"]\n\n{Plano inicial} 1. a8=Q+ {Uma nova dama} *'
   const imported = importRepertoirePgn(source)
   assert.equal(imported.name, 'Promoção de estudo')
   assert.equal(imported.notes, 'Plano inicial')

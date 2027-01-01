@@ -64,7 +64,10 @@ export function startingBoard(fen: string) {
   try {
     const chess = new Chess(fen.trim())
     const side = chess.turn()
-    const king = chess.board().flat().find((piece) => piece?.type === 'k' && piece.color !== side)
+    const king = chess
+      .board()
+      .flat()
+      .find((piece) => piece?.type === 'k' && piece.color !== side)
     if (!king || chess.isAttacked(king.square, side)) throw new Error()
     return chess
   } catch {
@@ -84,7 +87,13 @@ export function traceRepertoire(initialFen: string, moves: readonly string[]): R
     try {
       const move = chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] })
       prefix.push(uci)
-      frames.push({ fen: move.after, key: positionKey(move.after, prefix), side: chess.turn(), san: move.san, uci })
+      frames.push({
+        fen: move.after,
+        key: positionKey(move.after, prefix),
+        side: chess.turn(),
+        san: move.san,
+        uci,
+      })
     } catch {
       throw new Error('A linha contém um lance ilegal.')
     }
@@ -97,7 +106,11 @@ export function repertoireGroup(line: Pick<RepertoireLine, 'repertoire' | 'color
 }
 
 function addMove(
-  graph: Map<string, RepertoireNode>, from: RepertoireFrame, to: RepertoireFrame, line: RepertoireLine, ply: number,
+  graph: Map<string, RepertoireNode>,
+  from: RepertoireFrame,
+  to: RepertoireFrame,
+  line: RepertoireLine,
+  ply: number,
 ) {
   const node = graph.get(from.key)!
   const previous = node.edges.get(to.uci!)
@@ -148,6 +161,7 @@ export function repertoireTasks(lines: RepertoireLine[]): Exercise[] {
   for (const [group, selected] of groups) {
     const { repertoire, color } = selected[0]
     const graph = repertoireTree(selected)
+    const names = new Map(selected.map((line) => [line.id, line.name]))
     for (const node of graph.values()) {
       if (node.side !== color || !node.edges.size) continue
       const edges = [...node.edges.values()].sort((a, b) => a.san.localeCompare(b.san))
@@ -155,14 +169,24 @@ export function repertoireTasks(lines: RepertoireLine[]): Exercise[] {
         const reply = graph.get(edge.to)?.edges.values().next().value
         return reply ? [edge.uci, reply.uci] : [edge.uci]
       })
-      const labels = [...new Set(edges.flatMap((edge) => edge.references.map((ref) => ref.idea).filter(Boolean)))]
+      const labels = [
+        ...new Set(edges.flatMap((edge) => edge.references.map((ref) => ref.idea).filter(Boolean))),
+      ]
       tasks.push({
         id: repertoireTaskId(group, node.key),
         fen: node.fen,
-        title: repertoire + ' · ' + (Math.floor(node.depth / 2) + 1) + 'º lance',
+        title:
+          repertoire +
+          ' · ' +
+          names.get(edges[0].references[0].lineId) +
+          ' (' +
+          (Math.floor(node.depth / 2) + 1) +
+          'º lance)',
         prompt: colorName(color) + ' jogam. Jogue uma resposta que você salvou nessa posição.',
         hint: labels[0] ?? 'Lembre-se dos lances que anotou para essa posição no seu repertório.',
-        explanation: labels.length ? labels.join(' ') : 'Respostas salvas nesta posição: ' + edges.map((edge) => edge.san).join(', ') + '.',
+        explanation: labels.length
+          ? labels.join(' ')
+          : 'As respostas salvas nesta posição são ' + edges.map((edge) => edge.san).join(', ') + '.',
         solution: edges[0].uci,
         lines,
         difficulty: node.depth < 6 ? 1 : node.depth < 14 ? 2 : 3,
@@ -208,7 +232,13 @@ export function compareRepertoire(lines: readonly RepertoireLine[], games: reado
         if (node.depth >= 2) playedPrepared = true
         if (deviation) deviation.returnsToBook = true
       } else if (!deviation) {
-        deviation = { gameId: game.id, ply: i + 1, played: move.san, prepared: [...node.edges.values()].map((edge) => edge.san), returnsToBook: false }
+        deviation = {
+          gameId: game.id,
+          ply: i + 1,
+          played: move.san,
+          prepared: [...node.edges.values()].map((edge) => edge.san),
+          returnsToBook: false,
+        }
       }
     }
     if (found) covered++
@@ -218,7 +248,9 @@ export function compareRepertoire(lines: readonly RepertoireLine[], games: reado
   return { covered, decisions, matching, deviations }
 }
 
-export function importRepertoirePgn(pgn: string): Pick<RepertoireLine, 'name' | 'initialFen' | 'moves' | 'ideas' | 'notes'> {
+export function importRepertoirePgn(
+  pgn: string,
+): Pick<RepertoireLine, 'name' | 'initialFen' | 'moves' | 'ideas' | 'notes'> {
   if (new TextEncoder().encode(pgn).length > MAX_REPERTOIRE_PGN_BYTES) {
     throw new Error('Use um PGN de até 64 KiB.')
   }
@@ -229,7 +261,9 @@ export function importRepertoirePgn(pgn: string): Pick<RepertoireLine, 'name' | 
     throw new Error('Cole um PGN válido com uma única linha principal legal.')
   }
 
-  const headers = new Map(Object.entries(board.getHeaders()).map(([key, value]) => [key.toLowerCase(), value]))
+  const headers = new Map(
+    Object.entries(board.getHeaders()).map(([key, value]) => [key.toLowerCase(), value]),
+  )
   const variant = headers.get('variant')?.trim().toLowerCase()
   if (variant && !['standard', 'chess', 'normal', 'from position'].includes(variant)) {
     throw new Error('Use um estudo com regras de xadrez padrão.')
@@ -240,14 +274,23 @@ export function importRepertoirePgn(pgn: string): Pick<RepertoireLine, 'name' | 
   const moves = recorded.map((move) => move.lan)
   traceRepertoire(initialFen, moves)
   const comments = new Map(board.getComments().map(({ fen, comment }) => [fen, comment]))
-  const ideas = Object.fromEntries(recorded.flatMap((move, i) => {
-    const comment = comments.get(move.after)?.replace(/\[%\w+ [^\]]+\]/gu, '').trim().slice(0, 400)
-    return comment ? [[i + 1, comment]] : []
-  }))
+  const ideas = Object.fromEntries(
+    recorded.flatMap((move, i) => {
+      const comment = comments
+        .get(move.after)
+        ?.replace(/\[%\w+ [^\]]+\]/gu, '')
+        .trim()
+        .slice(0, 400)
+      return comment ? [[i + 1, comment]] : []
+    }),
+  )
   const name = headers.get('opening') || headers.get('event')
   return {
     name: name && name !== '?' ? name.trim().slice(0, 90) : '',
-    initialFen, moves, ideas, notes: comments.get(initialFen)?.trim().slice(0, 1200) ?? '',
+    initialFen,
+    moves,
+    ideas,
+    notes: comments.get(initialFen)?.trim().slice(0, 1200) ?? '',
   }
 }
 
@@ -267,37 +310,84 @@ export function exportRepertoirePgn(line: RepertoireLine): string {
 }
 
 function example(
-  id: string, name: string, color: GameColor, san: string, notes: string, ideas: Record<number, string>, tags: string[],
+  id: string,
+  name: string,
+  color: GameColor,
+  san: string,
+  notes: string,
+  ideas: Record<number, string>,
+  tags: string[],
 ): RepertoireLine {
   const board = new Chess()
   const moves = san.split(' ').map((move) => board.move(move).lan)
-  return { id, name, color, initialFen: DEFAULT_POSITION, moves, notes, ideas, tags, repertoire: 'Biblioteca' }
+  return {
+    id,
+    name,
+    color,
+    initialFen: DEFAULT_POSITION,
+    moves,
+    notes,
+    ideas,
+    tags,
+    repertoire: 'Biblioteca',
+  }
 }
 
 /** Original teaching notes on traditional opening move orders. */
 export const openingLibrary: readonly RepertoireLine[] = [
   example(
-    'library-italian', 'Jogo italiano', 'w', 'e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Bc5 O-O d6',
+    'library-italian',
+    'Jogo italiano',
+    'w',
+    'e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Bc5 O-O d6',
     'Desenvolva as peças, coloque o rei em segurança e mantenha a opção de disputar o centro mais tarde com c3 e d4.',
-    { 3: 'O cavalo sai com ganho de tempo ao atacar o peão de e5.', 5: 'O bispo ganha uma diagonal ativa e mira f7.', 7: 'Proteja e4 para poder rocar em seguida.', 9: 'O roque protege o rei e aproxima a torre do centro.' },
+    {
+      3: 'O cavalo sai com ganho de tempo ao atacar o peão de e5.',
+      5: 'O bispo ganha uma diagonal ativa e mira f7.',
+      7: 'Proteja e4 para poder rocar em seguida.',
+      9: 'O roque protege o rei e aproxima a torre do centro.',
+    },
     ['Centro aberto', 'Desenvolvimento'],
   ),
   example(
-    'library-qg', 'Gambito da Dama', 'w', 'd4 d5 c4 e6 Nf3 Nf6 Nc3 Be7 Bg5 O-O e3',
+    'library-qg',
+    'Gambito da Dama',
+    'w',
+    'd4 d5 c4 e6 Nf3 Nf6 Nc3 Be7 Bg5 O-O e3',
     'Pressione d5 com c4. Nesta estrutura, desenvolva os cavalos e observe se uma troca em d5 ajuda a definir seu plano.',
-    { 3: 'O peão de c4 ataca d5 e desafia o centro adversário.', 7: 'O cavalo reforça a pressão sobre d5.', 11: 'O lance abre caminho para o bispo de f1 e sustenta d4.' },
+    {
+      3: 'O peão de c4 ataca d5 e desafia o centro adversário.',
+      7: 'O cavalo reforça a pressão sobre d5.',
+      11: 'O lance abre caminho para o bispo de f1 e sustenta d4.',
+    },
     ['Pressão central', 'Estrutura de peões'],
   ),
   example(
-    'library-caro', 'Defesa Caro-Kann', 'b', 'e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6',
+    'library-caro',
+    'Defesa Caro-Kann',
+    'b',
+    'e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6',
     'Prepare a reação no centro com ...d5. Desenvolva o bispo de casas claras antes de prender sua diagonal com ...e6.',
-    { 2: 'O peão de c6 dá suporte a ...d5.', 4: 'As pretas contestam imediatamente os dois peões centrais.', 8: 'O bispo sai com ataque ao cavalo de e4.', 10: 'O bispo mantém a diagonal e fica fora da cadeia de peões.' },
+    {
+      2: 'O peão de c6 dá suporte a ...d5.',
+      4: 'As pretas contestam imediatamente os dois peões centrais.',
+      8: 'O bispo sai com ataque ao cavalo de e4.',
+      10: 'O bispo mantém a diagonal e fica fora da cadeia de peões.',
+    },
     ['Estrutura sólida', 'Desenvolvimento'],
   ),
   example(
-    'library-sicilian', 'Defesa Siciliana · Najdorf', 'b', 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6',
+    'library-sicilian',
+    'Defesa Siciliana · Najdorf',
+    'b',
+    'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6',
     'A troca em d4 deixa as pretas com a coluna c semiaberta. Antes de decidir entre ...e5 e ...e6, veja como as brancas desenvolveram as peças.',
-    { 2: 'O peão de c5 disputa d4 pelo flanco.', 6: 'A troca remove o peão central de d4 e libera a coluna c das pretas.', 8: 'O cavalo se desenvolve atacando e4.', 10: 'O peão em a6 controla b5 e prepara a possibilidade de ...b5.' },
+    {
+      2: 'O peão de c5 disputa d4 pelo flanco.',
+      6: 'A troca remove o peão central de d4 e libera a coluna c das pretas.',
+      8: 'O cavalo se desenvolve atacando e4.',
+      10: 'O peão em a6 controla b5 e prepara a possibilidade de ...b5.',
+    },
     ['Centro assimétrico', 'Coluna semiaberta'],
   ),
 ]
